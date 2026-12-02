@@ -102,7 +102,8 @@ def join_events(sent: pd.DataFrame, events: pd.DataFrame,
     df["edge"] = df["t_edge_tx"] - df["t_edge_rx"] - df["blocked"] + down
     df["wan"] = df["t_cloud_rx"] - df["t_edge_tx"]
     df["cloud"] = df["t_stored"] - df["t_cloud_rx"]
-    cause = df["blocked_cause"].fillna("").astype(str)
+    # colonne souvent vide (float NaN) : passer en object avant fillna("") (pandas >= 3)
+    cause = df["blocked_cause"].astype(object).fillna("").astype(str)
     df.loc[cause == "cloud", "cloud"] += df.loc[cause == "cloud", "blocked"]
     df.loc[cause != "cloud", "wan"] += df.loc[cause != "cloud", "blocked"].fillna(0)
     for s in SEGMENTS:  # petits écarts d'horloge négatifs -> 0

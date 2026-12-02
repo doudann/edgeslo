@@ -20,7 +20,6 @@ import csv
 import json
 import os
 import shutil
-import signal
 import subprocess
 import sys
 import threading
@@ -74,8 +73,22 @@ class Stack:
     def stop(self, name: str) -> None:
         p = self.procs.get(name)
         if p and p.poll() is None:
-            p.send_signal(signal.SIGKILL)  # arrêt brutal = vraie panne
+            # arrêt brutal = vraie panne. kill() = SIGKILL sous Linux/macOS,
+            # TerminateProcess sous Windows (signal.SIGKILL n'y existe pas).
+            # On tue aussi les enfants : sous Windows, le python.exe d'un venv
+            # et les lanceurs .exe (amqtt) démarrent un processus fils.
+            try:
+                children = psutil.Process(p.pid).children(recursive=True)
+            except psutil.NoSuchProcess:
+                children = []
+            p.kill()
+            for c in children:
+                try:
+                    c.kill()
+                except psutil.NoSuchProcess:
+                    pass
             p.wait()
+            psutil.wait_procs(children, timeout=5)
 
     def wait_http(self, url: str, timeout: float = 20) -> None:
         deadline = time.time() + timeout
