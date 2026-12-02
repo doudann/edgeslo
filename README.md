@@ -58,7 +58,8 @@ python -m edgeslo.slo_check --events events.csv --sent sent.csv \
 
 ```bash
 cp deploy/docker/.env.example deploy/docker/.env      # mettre des secrets
-make docker-up
+make docker-up              # Linux
+make docker-up-desktop      # Windows / macOS (Docker Desktop) : ajoute docker-compose.desktop.yml
 # Dashboard http://localhost:8000 · Grafana http://localhost:3000 · Prometheus :9090
 docker compose -f deploy/docker/docker-compose.local.yml --env-file deploy/docker/.env \
        run --rm loadgen --duration 90

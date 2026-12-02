@@ -1,0 +1,10 @@
+# Surcharge pour Docker Desktop (Windows / macOS), à ajouter APRÈS docker-compose.local.yml :
+#   docker compose -f docker-compose.local.yml -f docker-compose.desktop.yml --env-file .env up -d
+# Docker Desktop refuse la propagation « rslave » sur / (« path / is mounted on /
+# but it is not a shared or slave mount ») : on monte / en lecture seule simple.
+# Les VM Linux (Ansible) gardent les fichiers edge/cloud d'origine, avec rslave.
+services:
+  node-exporter:
+    volumes: !override ["/:/host:ro"]
+  node-exporter-cloud:
+    volumes: !override ["/:/host:ro"]
