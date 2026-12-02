@@ -292,6 +292,110 @@ def fmt_s(v) -> str:
     return f"{v * 1000:.0f} ms" if v < 1 else f"{v:.2f} s"
 
 
+# ----------------------------- énergie et réseau ----------------------------
+WAN_REQUEST_OVERHEAD_B = 300  # en-têtes HTTP + TCP/IP par requête (même modèle que wan_emulator)
+
+
+def cpu_seconds(resources: pd.DataFrame) -> dict[str, float]:
+    """CPU-s consommées par composant pendant l'essai.
+
+    cpu_s est cumulatif par processus ; un composant relancé (panne injectée)
+    repart de 0 : on additionne les incréments positifs, et la nouvelle valeur
+    quand le compteur redescend.
+    """
+    out: dict[str, float] = {}
+    for comp, g in resources.sort_values("t").groupby("component"):
+        v = g["cpu_s"].to_numpy(dtype=float)
+        if len(v) < 2:
+            out[comp] = 0.0
+            continue
+        d = np.diff(v)
+        out[comp] = float(np.where(d >= 0, d, v[1:]).sum())
+    return out
+
+
+def compute_efficiency(slo: dict, received: int, resources, network, measured) -> dict | None:
+    """Énergie (modèle CPU, + mesure RAPL si disponible) et efficacité réseau."""
+    conf = slo.get("energy", {})
+    watts = conf.get("watts_per_busy_core", {})
+    nodes = conf.get("components", {})
+    eff: dict = {}
+    if resources is not None and len(resources):
+        cpu = cpu_seconds(resources)
+        per_node = {}
+        for node, comps in nodes.items():
+            cs = sum(cpu.get(c, 0.0) for c in comps)
+            j = cs * float(watts.get(node, 0.0))
+            per_node[node] = {"components": comps, "cpu_s": cs, "watts_per_core": watts.get(node),
+                              "joules": j, "j_per_1000_events": 1000 * j / max(received, 1)}
+        total = sum(n["joules"] for n in per_node.values())
+        eff["energy"] = {"model": "cpu_s x puissance dynamique par coeur", "nodes": per_node,
+                         "cpu_s_by_component": cpu, "joules": total,
+                         "j_per_1000_events": 1000 * total / max(received, 1)}
+    if measured is not None and len(measured):
+        j = float(measured["joules"].sum())
+        eff.setdefault("energy", {})["measured_rapl_joules"] = j
+        eff["energy"]["measured_rapl_j_per_1000_events"] = 1000 * j / max(received, 1)
+    if network is not None and len(network):
+        c = dict(zip(network["counter"], network["value"].astype(float)))
+
+        def get(prefix):
+            return sum(v for k, v in c.items() if k.startswith(prefix))
+        raw = get('edge_wan_payload_bytes_total{stage="raw"}')
+        sent = get('edge_wan_payload_bytes_total{stage="sent"}')
+        reqs = get("edge_wan_requests_total")
+        up = get('wan_bytes_total{direction="up"}')
+        down = get('wan_bytes_total{direction="down"}')
+        net = {"payload_raw_bytes": raw, "payload_sent_bytes": sent, "requests": reqs,
+               "wan_up_bytes": up, "wan_down_bytes": down}
+        if received and raw and reqs:
+            actual = sent + WAN_REQUEST_OVERHEAD_B * reqs
+            # référence naïve : un envoi HTTP par événement, sans lot ni compression
+            naive = raw + WAN_REQUEST_OVERHEAD_B * received
+            net.update({
+                "compression_ratio": raw / sent if sent else None,
+                "events_per_request": received / reqs,
+                "wan_bytes_per_event": actual / received,
+                "naive_bytes_per_event": naive / received,
+                "wan_volume_avoided_pct": 100.0 * (1 - actual / naive),
+            })
+        eff["network"] = net
+    return eff or None
+
+
+def write_efficiency(L: list, eff: dict, slo: dict) -> None:
+    L += ["## Énergie et efficacité réseau", ""]
+    e = eff.get("energy")
+    if e and "nodes" in e:
+        L += ["Énergie **estimée** = CPU-s du composant × puissance dynamique par cœur actif "
+              "(hypothèses dans `slo/slo.yaml`, section `energy`). L'émulateur WAN et le "
+              "générateur de charge sont exclus : ce ne sont pas des composants du système.", "",
+              "| Nœud | Composants | CPU-s | W / cœur | Énergie | J / 1000 événements |",
+              "|---|---|---|---|---|---|"]
+        for node, n in e["nodes"].items():
+            L.append(f"| {node} | {', '.join(n['components'])} | {n['cpu_s']:.1f} | "
+                     f"{n['watts_per_core']} | {n['joules']:.1f} J | {n['j_per_1000_events']:.2f} |")
+        L.append(f"| **Total** | | | | **{e['joules']:.1f} J** | **{e['j_per_1000_events']:.2f}** |")
+        L.append("")
+    if e and "measured_rapl_joules" in e:
+        L += [f"Mesure Intel RAPL (package CPU entier, tous processus de la machine) : "
+              f"{e['measured_rapl_joules']:.0f} J, soit {e['measured_rapl_j_per_1000_events']:.1f} J "
+              "/ 1000 événements. Borne haute : inclut le système et les autres processus.", ""]
+    n = eff.get("network")
+    if n and "wan_bytes_per_event" in n:
+        ratio = n["compression_ratio"] or 1.0
+        L += ["| Réseau WAN (montant) | Valeur |", "|---|---|",
+              f"| Charge utile avant compression | {n['payload_raw_bytes'] / 1e6:.2f} Mo |",
+              f"| Charge utile envoyée | {n['payload_sent_bytes'] / 1e6:.2f} Mo "
+              f"(compression × {ratio:.1f}) |",
+              f"| Requêtes | {n['requests']:.0f} ({n['events_per_request']:.1f} événements / requête) |",
+              f"| Octets WAN / événement | {n['wan_bytes_per_event']:.0f} o |",
+              f"| Référence naïve (1 requête par événement, sans compression) | {n['naive_bytes_per_event']:.0f} o |",
+              f"| **Volume WAN évité** | **{n['wan_volume_avoided_pct']:.1f} %** |",
+              f"| Octets comptés par l'émulateur WAN (renvois compris) | {n['wan_up_bytes'] / 1e6:.2f} Mo |", "",
+              f"Surcoût par requête modélisé : {WAN_REQUEST_OVERHEAD_B} o (en-têtes HTTP et TCP/IP).", ""]
+
+
 def write_report(path, slo, summary, seg_table, incidents, faults, resources, t0, name):
     obj = slo["objective"]
     ctx = slo.get("context", {})
@@ -341,12 +445,15 @@ def write_report(path, slo, summary, seg_table, incidents, faults, resources, t0
     if resources is not None and len(resources):
         L += ["## Ressources consommées", "", "| Composant | CPU moyen | CPU max | Mémoire max (RSS) | CPU-s / 1000 événements |",
               "|---|---|---|---|---|"]
+        cpu = cpu_seconds(resources)
         for comp, g in resources.groupby("component"):
-            cpu_s = g["cpu_s"].max() - g["cpu_s"].min()
+            cpu_s = cpu.get(comp, 0.0)
             per_k = 1000 * cpu_s / max(summary["received"], 1)
             L.append(f"| {comp} | {g['cpu_pct'].mean():.1f} % | {g['cpu_pct'].max():.1f} % | "
                      f"{g['rss_mb'].max():.0f} Mo | {per_k:.2f} |")
         L.append("")
+    if summary.get("efficiency"):
+        write_efficiency(L, summary["efficiency"], slo)
     L += ["## Définitions", "",
           "- **MTTD** : délai entre le début de la perturbation et la détection de la violation "
           "(fin de la 1re fenêtre en violation + seuil de latence : c'est l'instant où la fenêtre peut être jugée).",
@@ -404,6 +511,12 @@ def run(args) -> dict:
     summary["segments"] = seg_table
     summary["incidents"] = incidents
 
+    def opt_csv(attr):
+        p = getattr(args, attr, None)
+        return pd.read_csv(p) if p and os.path.exists(p) else None
+    summary["efficiency"] = compute_efficiency(slo, summary["received"], resources,
+                                               opt_csv("network"), opt_csv("energy_measured"))
+
     df.drop(columns=["window"]).to_csv(os.path.join(args.out, "events_joined.csv"), index=False)
     win.to_csv(os.path.join(args.out, "windows.csv"), index=False)
     make_plots(df, win, incidents, faults, t0, thr, args.out)
@@ -422,6 +535,8 @@ def main():
     p.add_argument("--faults")
     p.add_argument("--drops")
     p.add_argument("--resources")
+    p.add_argument("--network", help="network.csv : compteurs d'octets Edge / WAN")
+    p.add_argument("--energy-measured", help="energy_measured.csv : mesure RAPL (Linux)")
     p.add_argument("--edge-downtime", help="edge_downtime.csv écrit par la passerelle")
     p.add_argument("--slo", default="slo/slo.yaml")
     p.add_argument("--out", default="reports/latest")

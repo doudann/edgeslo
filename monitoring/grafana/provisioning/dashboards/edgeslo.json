@@ -2,7 +2,7 @@
   "uid": "edgeslo",
   "title": "EdgeSLO — SLO de bout en bout",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "5s",
   "time": {
     "from": "now-15m",
@@ -250,6 +250,133 @@
           "refId": "A",
           "expr": "100 - avg by (job) (rate(node_cpu_seconds_total{mode=\"idle\"}[30s]))*100",
           "legendFormat": "{{job}}"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Puissance dynamique estimée (CPU × 0.9 W Edge / 2.76 W Cloud par cœur)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "watt"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(process_cpu_seconds_total{job=\"edge-gateway\"}[1m]) * 0.9",
+          "legendFormat": "passerelle Edge"
+        },
+        {
+          "refId": "B",
+          "expr": "rate(process_cpu_seconds_total{job=\"cloud-api\"}[1m]) * 2.76",
+          "legendFormat": "API Cloud"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Énergie estimée par 1000 événements livrés",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "joule"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "1000 * rate(process_cpu_seconds_total{job=\"edge-gateway\"}[1m]) * 0.9 / rate(edge_forwarded_total[1m])",
+          "legendFormat": "passerelle Edge"
+        },
+        {
+          "refId": "B",
+          "expr": "1000 * rate(process_cpu_seconds_total{job=\"cloud-api\"}[1m]) * 2.76 / rate(cloud_ingested_total[1m])",
+          "legendFormat": "API Cloud"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Octets WAN par événement (300 o d'en-têtes par requête)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(rate(edge_wan_payload_bytes_total{stage=\"sent\"}[1m])) + 300 * sum(rate(edge_wan_requests_total[1m]))) / sum(rate(edge_forwarded_total[1m]))",
+          "legendFormat": "envoyé (lots compressés)"
+        },
+        {
+          "refId": "B",
+          "expr": "(sum(rate(edge_wan_payload_bytes_total{stage=\"raw\"}[1m])) + 300 * sum(rate(edge_forwarded_total[1m]))) / sum(rate(edge_forwarded_total[1m]))",
+          "legendFormat": "référence naïve (1 requête / événement, sans compression)"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "stat",
+      "title": "Taux de compression des lots Edge → Cloud",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "x"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(edge_wan_payload_bytes_total{stage=\"raw\"}[1m])) / sum(rate(edge_wan_payload_bytes_total{stage=\"sent\"}[1m]))",
+          "legendFormat": "raw / envoyé"
         }
       ]
     }

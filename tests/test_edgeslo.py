@@ -172,3 +172,52 @@ def test_cloud_refuse_lots_non_signes_ou_mal_formes(tmp_path, monkeypatch):
     assert post(b'{"node_id":"edge-01","events":"x"}').status_code == 400
     assert post(good).json() == {"accepted": 1, "duplicates": 0}
     assert post(good).json() == {"accepted": 0, "duplicates": 1}  # idempotent
+
+
+# ------------------------ efficacité réseau et énergie ------------------------
+def test_cloud_accepte_lots_gzip_signes_et_refuse_les_bombes(tmp_path, monkeypatch):
+    import gzip
+    monkeypatch.setenv("CLOUD_DB", str(tmp_path / "c.db"))
+    monkeypatch.setenv("NODE_SECRETS", "edge-01:s3cret")
+    from fastapi.testclient import TestClient
+    from edgeslo import cloud_api
+    c = TestClient(cloud_api.app)
+
+    def post(body: bytes):
+        ts = f"{common.now():.6f}"
+        return c.post("/ingest", content=body, headers={
+            "X-Node-Id": "edge-01", "X-Timestamp": ts, "Content-Encoding": "gzip",
+            "X-Signature": common.sign("s3cret", ts, body)})  # signature sur les octets compressés
+
+    raw = common.dumps({"node_id": "edge-01",
+                        "events": [{"event_id": "gz-1", "t_gen": common.now()}]})
+    assert post(gzip.compress(raw)).json()["accepted"] == 1
+    assert post(b"pas du gzip").status_code == 400
+    assert post(gzip.compress(raw)[:-6]).status_code == 400            # tronqué
+    bomb = gzip.compress(b"0" * (cloud_api.MAX_DECOMPRESSED + 10))     # quelques Ko -> > 16 Mo
+    assert len(bomb) < cloud_api.MAX_BODY and post(bomb).status_code == 413
+
+
+def test_cpu_seconds_supporte_le_redemarrage_d_un_composant():
+    res = pd.DataFrame({"t": [0, 1, 2, 3, 4], "component": ["cloud"] * 5,
+                        "cpu_s": [1.0, 2.0, 3.0, 0.5, 1.5]})   # relancé entre t=2 et t=3
+    assert slo_check.cpu_seconds(res)["cloud"] == pytest.approx(2.0 + 0.5 + 1.0)
+
+
+def test_efficacite_energie_et_reseau():
+    slo = {"energy": {"watts_per_busy_core": {"edge": 1.0, "cloud": 2.0},
+                      "components": {"edge": ["broker", "edge"], "cloud": ["cloud"]}}}
+    res = pd.DataFrame({"t": [0, 1] * 3, "component": ["broker", "broker", "edge", "edge", "cloud", "cloud"],
+                        "cpu_s": [0, 1, 0, 3, 0, 5]})
+    net = pd.DataFrame({"counter": ['edge_wan_payload_bytes_total{stage="raw"}',
+                                    'edge_wan_payload_bytes_total{stage="sent"}',
+                                    "edge_wan_requests_total", 'wan_bytes_total{direction="up"}'],
+                        "value": [100_000, 20_000, 10, 20_000]})
+    e = slo_check.compute_efficiency(slo, 1000, res, net, None)
+    assert e["energy"]["joules"] == pytest.approx(4 * 1.0 + 5 * 2.0)
+    assert e["energy"]["j_per_1000_events"] == pytest.approx(14.0)
+    n = e["network"]
+    assert n["compression_ratio"] == pytest.approx(5.0)
+    assert n["wan_bytes_per_event"] == pytest.approx((20_000 + 300 * 10) / 1000)
+    assert n["naive_bytes_per_event"] == pytest.approx((100_000 + 300 * 1000) / 1000)
+    assert 90 < n["wan_volume_avoided_pct"] < 95

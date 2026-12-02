@@ -38,9 +38,39 @@ ADMIN = "local-admin-token"
 SECRET = "local-node-secret"
 PORTS = {"cloud": 8000, "wan": 8080, "edge": 9101, "mqtt": 1883}
 
+# Compteurs Prometheus relevés chaque seconde (efficacité réseau).
+NET_COUNTERS = {
+    "edge": ("edge_wan_payload_bytes_total", "edge_wan_requests_total", "edge_forwarded_total"),
+    "wan": ("wan_bytes_total",),
+}
+RAPL = Path("/sys/class/powercap/intel-rapl:0")
+
+
+def parse_prom(text: str, names: tuple[str, ...]) -> dict[str, float]:
+    """Lignes 'nom{labels} valeur' -> {'nom{labels}': valeur} pour les noms voulus."""
+    out = {}
+    for line in text.splitlines():
+        if line.startswith("#") or not line.startswith(names):
+            continue
+        key, _, val = line.rpartition(" ")
+        try:
+            out[key] = float(val)
+        except ValueError:
+            pass
+    return out
+
+
+def read_rapl() -> tuple[float, float] | None:
+    """Énergie du package CPU (µJ) et sa valeur max, si Intel RAPL est lisible (Linux)."""
+    try:
+        return (float((RAPL / "energy_uj").read_text()),
+                float((RAPL / "max_energy_range_uj").read_text()))
+    except (OSError, ValueError):
+        return None
+
 
 class Stack:
-    def __init__(self, run_dir: Path, wan_rate_kbps: float):
+    def __init__(self, run_dir: Path, wan_rate_kbps: float, extra_env: dict | None = None):
         self.run_dir = run_dir
         self.logs = run_dir / "logs"
         self.logs.mkdir(parents=True, exist_ok=True)
@@ -54,7 +84,8 @@ class Stack:
                     "CLOUD_URL": f"http://127.0.0.1:{PORTS['wan']}",
                     "WAN_UPSTREAM": f"http://127.0.0.1:{PORTS['cloud']}",
                     "WAN_RATE_KBPS": str(wan_rate_kbps),
-                    "MQTT_HOST": "127.0.0.1", "PYTHONUNBUFFERED": "1"}
+                    "MQTT_HOST": "127.0.0.1", "PYTHONUNBUFFERED": "1",
+                    **{k: str(v) for k, v in (extra_env or {}).items()}}
         self.cmds = {
             "broker": ["amqtt", "-c", str(ROOT / "deploy/mqtt/amqtt.yaml")],
             "cloud": [sys.executable, "-m", "edgeslo.cloud_api"],
@@ -63,6 +94,11 @@ class Stack:
         }
         self.resources: list[list] = []
         self._sampling = False
+        # compteurs cumulés malgré les redémarrages (un compteur qui baisse = processus relancé)
+        self.net_total: dict[str, float] = {}
+        self._net_last: dict[str, float] = {}
+        self.rapl_uj = 0.0
+        self._rapl_last: tuple[float, float] | None = None
 
     # ---- processus ----
     def start(self, name: str) -> None:
@@ -136,14 +172,49 @@ class Stack:
             for name, p in list(self.procs.items()):
                 if p.poll() is not None:
                     continue
+                # tout l'arbre : sous Windows, le python.exe d'un venv (et amqtt.exe)
+                # n'est qu'un lanceur, le vrai travail est fait par un processus fils
                 try:
-                    ps = cache.setdefault(p.pid, psutil.Process(p.pid))
-                    ct = ps.cpu_times()
-                    self.resources.append([t, name, ps.cpu_percent(None),
-                                           ct.user + ct.system, ps.memory_info().rss / 1e6])
+                    root = cache.setdefault(p.pid, psutil.Process(p.pid))
+                    tree = [root] + [cache.setdefault(c.pid, c)
+                                     for c in root.children(recursive=True)]
                 except psutil.Error:
-                    pass
+                    continue
+                pct = cpu_s = rss = 0.0
+                for ps in tree:
+                    try:
+                        ct = ps.cpu_times()
+                        pct += ps.cpu_percent(None)
+                        cpu_s += ct.user + ct.system
+                        rss += ps.memory_info().rss / 1e6
+                    except psutil.Error:
+                        pass
+                self.resources.append([t, name, pct, cpu_s, rss])
+            self.sample_network()
+            self.sample_rapl()
             time.sleep(1)
+
+    def sample_network(self) -> None:
+        for comp, names in NET_COUNTERS.items():
+            path = "/metrics" if comp == "edge" else "/_wan/metrics"
+            try:
+                text = httpx.get(f"http://127.0.0.1:{PORTS[comp]}{path}", timeout=1).text
+            except httpx.HTTPError:
+                continue  # composant arrêté (panne injectée) : on garde le cumul
+            for key, val in parse_prom(text, names).items():
+                last = self._net_last.get(key, 0.0)
+                delta = val - last if val >= last else val  # remise à zéro
+                self.net_total[key] = self.net_total.get(key, 0.0) + delta
+                self._net_last[key] = val
+
+    def sample_rapl(self) -> None:
+        r = read_rapl()
+        if r is None:
+            return
+        if self._rapl_last is not None:
+            d = r[0] - self._rapl_last[0]
+            self.rapl_uj += d if d >= 0 else d + r[1]  # débordement du compteur
+        self._rapl_last = r
 
     # ---- perturbations ----
     def wan(self, **cfg) -> None:
@@ -215,7 +286,10 @@ def run_scenario(name: str, sc: dict, defaults: dict, out_root: Path, duration=N
         shutil.rmtree(run_dir)
     run_dir.mkdir(parents=True)
     print(f"\n=== Scénario {name} : {sc.get('description', '')}")
-    stack = (stack_factory or Stack)(run_dir, cfg["wan_rate_kbps"])
+    if stack_factory:
+        stack = stack_factory(run_dir, cfg["wan_rate_kbps"])
+    else:
+        stack = Stack(run_dir, cfg["wan_rate_kbps"], sc.get("edge_env"))
     faults_log: list[list] = []
     try:
         stack.up()
@@ -265,6 +339,18 @@ def run_scenario(name: str, sc: dict, defaults: dict, out_root: Path, duration=N
             w = csv.writer(fh)
             w.writerow(["t", "component", "cpu_pct", "cpu_s", "rss_mb"])
             w.writerows(stack.resources)
+        if hasattr(stack, "sample_network"):
+            stack.sample_network()  # dernier relevé, file Edge vidée
+            with open(run_dir / "data" / "network.csv", "w", newline="") as fh:
+                w = csv.writer(fh)
+                w.writerow(["counter", "value"])
+                w.writerows(sorted(stack.net_total.items()))
+            if stack._rapl_last is not None:  # noqa: SLF001
+                with open(run_dir / "data" / "energy_measured.csv", "w", newline="") as fh:
+                    w = csv.writer(fh)
+                    w.writerow(["source", "joules", "note"])
+                    w.writerow(["rapl_package", stack.rapl_uj / 1e6,
+                                "Intel RAPL, package CPU entier (tous processus)"])
     finally:
         stack.down()
 
@@ -272,6 +358,8 @@ def run_scenario(name: str, sc: dict, defaults: dict, out_root: Path, duration=N
         events=str(run_dir / "data/events.csv"), sent=str(run_dir / "data/sent.csv"),
         faults=str(run_dir / "data/faults.csv"), drops=str(run_dir / "data/edge/edge_drops.csv"),
         resources=str(run_dir / "data/resources.csv"),
+        network=str(run_dir / "data/network.csv"),
+        energy_measured=str(run_dir / "data/energy_measured.csv"),
         edge_downtime=str(run_dir / "data/edge/edge_downtime.csv"), slo=str(ROOT / "slo/slo.yaml"),
         out=str(run_dir), name=name)
     s = slo_check.run(args)

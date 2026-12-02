@@ -11,6 +11,11 @@ scenarios:
     description: Régime nominal, aucune perturbation
     faults: []
 
+  nominal_sans_compression:
+    description: Régime nominal, lots non compressés (référence pour l'efficacité réseau et l'énergie)
+    edge_env: {WAN_COMPRESS: "0"}
+    faults: []
+
   wan_degrade:
     description: WAN dégradé, 100 ms de délai et 1 % de pertes pendant 30 s
     faults:

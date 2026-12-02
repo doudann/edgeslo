@@ -10,5 +10,17 @@ objective:
   max_loss_pct: 0.1         # pertes < 0,1 %
 evaluation:
   window_s: 5               # fenêtre de jugement
+energy:
+  # Énergie dynamique estimée = CPU-s consommées x puissance par cœur actif.
+  # Hypothèses (à remplacer par une mesure sur le matériel réel si possible) :
+  #  - edge  : ~0,9 W par cœur actif (Raspberry Pi 4 : ~2,7 W au repos, ~6,4 W
+  #            sur 4 cœurs chargés)
+  #  - cloud : 2,76 W par vCPU actif (Cloud Carbon Footprint, moyenne AWS :
+  #            0,74 W à vide, 3,5 W à pleine charge)
+  # Sous Linux avec Intel RAPL lisible, l'orchestrateur ajoute une mesure réelle.
+  watts_per_busy_core: {edge: 0.9, cloud: 2.76}
+  components:               # composants (processus) rattachés à chaque nœud
+    edge: [broker, edge]
+    cloud: [cloud]
 # Pertes : un événement du journal d'envoi absent de l'export Cloud. L'orchestrateur
 # attend que la file Edge soit vide (90 s max) avant d'exporter.

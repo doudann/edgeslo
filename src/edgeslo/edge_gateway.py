@@ -38,6 +38,7 @@ Endpoints HTTP (port EDGE_HTTP_PORT, défaut 9101) :
 from __future__ import annotations
 
 import csv
+import gzip
 import json
 import os
 import sqlite3
@@ -70,12 +71,19 @@ ALERT_THRESHOLD = env_float("ALERT_THRESHOLD", 40.0)
 VALID_MIN, VALID_MAX = env_float("VALID_MIN", -40.0), env_float("VALID_MAX", 90.0)
 SEND_TIMEOUT = env_float("SEND_TIMEOUT_S", 3.0)
 BACKOFF_MAX = env_float("BACKOFF_MAX_S", 2.0)
+# Efficacité réseau : lots compressés (gzip) avant le WAN. WAN_COMPRESS=0 pour
+# mesurer le cas sans compression (scénario nominal_sans_compression).
+WAN_COMPRESS = env("WAN_COMPRESS", "1") not in ("0", "false", "no")
 
 # --------------------------------- métriques ------------------------------
 M_RX = Counter("edge_received_total", "Événements reçus du broker MQTT")
 M_DUP = Counter("edge_duplicates_total", "Doublons MQTT ignorés")
 M_FWD = Counter("edge_forwarded_total", "Événements acceptés par le Cloud")
 M_DROP = Counter("edge_dropped_total", "Événements jetés par l'Edge", ["reason"])
+M_PAYLOAD = Counter("edge_wan_payload_bytes_total",
+                    "Octets des lots envoyés au Cloud : avant (raw) / après (sent) compression",
+                    ["stage"])
+M_REQS = Counter("edge_wan_requests_total", "Requêtes d'envoi de lot vers le Cloud")
 M_ALERT = Counter("edge_local_alerts_total", "Alertes décidées localement")
 M_ERR = Counter("edge_forward_errors_total", "Échecs d'envoi", ["cause"])
 M_BACKLOG = Gauge("edge_backlog", "Événements en attente dans la file locale")
@@ -337,10 +345,17 @@ class Gateway:
                 ev["blocked_cause"] = cause
             if self.outage_start is not None:
                 self.outages.pop()
-            body = dumps({"node_id": NODE_ID, "events": batch})
+            raw = dumps({"node_id": NODE_ID, "events": batch})
+            # la signature couvre les octets réellement transmis (après gzip)
+            body = gzip.compress(raw, compresslevel=6, mtime=0) if WAN_COMPRESS else raw
             ts = f"{t_tx:.6f}"
             headers = {"Content-Type": "application/json", "X-Node-Id": NODE_ID,
                        "X-Timestamp": ts, "X-Signature": sign(NODE_SECRET, ts, body)}
+            if WAN_COMPRESS:
+                headers["Content-Encoding"] = "gzip"
+            M_PAYLOAD.labels("raw").inc(len(raw))
+            M_PAYLOAD.labels("sent").inc(len(body))
+            M_REQS.inc()
             ids = [e["event_id"] for e in batch]
             status, exc = None, None
             try:

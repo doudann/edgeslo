@@ -21,6 +21,7 @@ import os
 import random
 import sqlite3
 import threading
+import zlib
 from pathlib import Path
 
 from fastapi import FastAPI, Header, HTTPException, Request
@@ -36,6 +37,8 @@ NODE_SECRETS = parse_node_secrets(env("NODE_SECRETS", "edge-01:change-me"))
 ADMIN_TOKEN = env("ADMIN_TOKEN", "admin-token")
 MAX_BODY = int(env("MAX_BODY_BYTES", str(2 * 1024 * 1024)))  # 2 Mo par lot
 MAX_EVENTS = 1000
+# corps décompressé borné (protection contre les « bombes » gzip)
+MAX_DECOMPRESSED = int(env("MAX_DECOMPRESSED_BYTES", str(8 * MAX_BODY)))
 
 COLUMNS = ["event_id", "node_id", "sensor_id", "seq", "value", "zone", "alert",
            "t_gen", "t_pub", "t_edge_rx", "t_first_try", "t_edge_tx", "attempts",
@@ -44,6 +47,8 @@ COLUMNS = ["event_id", "node_id", "sensor_id", "seq", "value", "zone", "alert",
 M_ING = Counter("cloud_ingested_total", "Événements stockés")
 M_DUP = Counter("cloud_duplicates_total", "Doublons ignorés (idempotence)")
 M_AUTH = Counter("cloud_auth_failures_total", "Lots refusés (signature/identité)")
+M_RXBYTES = Counter("cloud_ingest_bytes_total", "Octets des lots reçus : wire (sur le WAN) / raw (décompressés)",
+                    ["stage"])
 M_E2E = Histogram("cloud_e2e_latency_seconds", "Latence capteur -> stockage",
                   buckets=(.05, .1, .2, .3, .5, .75, 1, 1.5, 2, 3, 5, 10, 30, 60))
 M_SEG = Histogram("cloud_segment_seconds", "Latence par segment", ["segment"],
@@ -96,6 +101,16 @@ def _store(node_id: str, events: list[dict], t_rx: float) -> tuple[int, int]:
     return inserted, len(rows) - inserted
 
 
+def _gunzip_bounded(data: bytes) -> bytes:
+    d = zlib.decompressobj(16 + zlib.MAX_WBITS)
+    out = d.decompress(data, MAX_DECOMPRESSED + 1)
+    if len(out) > MAX_DECOMPRESSED or d.unconsumed_tail:
+        raise HTTPException(status_code=413, detail="lot décompressé trop gros")
+    if not d.eof:
+        raise HTTPException(status_code=400, detail="gzip tronqué")
+    return out
+
+
 @app.post("/ingest")
 async def ingest(request: Request,
                  x_node_id: str = Header(...), x_timestamp: str = Header(...),
@@ -112,8 +127,16 @@ async def ingest(request: Request,
         await asyncio.sleep(fault["slow_ms"] / 1000.0)
     if fault["error_rate"] and random.random() < fault["error_rate"]:
         raise HTTPException(status_code=503, detail="panne injectée")
+    raw = body
+    if request.headers.get("content-encoding", "").lower() == "gzip":
+        try:
+            raw = _gunzip_bounded(body)
+        except zlib.error:
+            raise HTTPException(status_code=400, detail="gzip invalide") from None
+    M_RXBYTES.labels("wire").inc(len(body))
+    M_RXBYTES.labels("raw").inc(len(raw))
     try:
-        payload = json.loads(body)
+        payload = json.loads(raw)
         events = payload["events"]
         if (not isinstance(events, list) or len(events) > MAX_EVENTS
                 or not all(isinstance(e, dict) and isinstance(e.get("event_id"), str)
