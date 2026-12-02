@@ -1,0 +1,6 @@
+2026-11-28 08:44:00,003 [edge] INFO passerelle edge-01 : MQTT 127.0.0.1:1883 -> http://127.0.0.1:8080 (file /home/claude/edgeslo/reports/broker_down/data/edge, capacité 200000)
+2026-11-28 08:44:00,012 [edge] INFO connecté au broker MQTT (Success)
+2026-11-28 08:44:03,187 [edge] INFO Cloud joignable à nouveau, reprise de l'envoi
+2026-11-28 08:44:33,024 [edge] WARNING déconnecté du broker MQTT (Unspecified error)
+2026-11-28 08:44:52,037 [edge] INFO connecté au broker MQTT (Success)
+2026-11-28 08:45:42,154 [edge] WARNING déconnecté du broker MQTT (Unspecified error)

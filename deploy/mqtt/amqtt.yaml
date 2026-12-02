@@ -1,0 +1,9 @@
+# Broker MQTT pour l'exécution locale (amqtt, 100 % Python).
+# En déploiement Docker on utilise eclipse-mosquitto (deploy/mqtt/mosquitto.conf).
+listeners:
+  default:
+    type: tcp
+    bind: 0.0.0.0:1883
+plugins:
+  amqtt.plugins.authentication.AnonymousAuthPlugin:
+    allow_anonymous: true

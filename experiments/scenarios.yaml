@@ -1,0 +1,43 @@
+# Scénarios d'expérience EdgeSLO.
+# Temps "at" / "for" en secondes depuis le début de la charge.
+defaults:
+  clients: 100        # contexte du SLO : 100 clients
+  rate: 1             # 1 événement/s par capteur -> 100 ev/s
+  duration: 90
+  wan_rate_kbps: 5000 # WAN 5 Mbit/s
+
+scenarios:
+  nominal:
+    description: Régime nominal, aucune perturbation
+    faults: []
+
+  wan_degrade:
+    description: WAN dégradé, 100 ms de délai et 1 % de pertes pendant 30 s
+    faults:
+      - {type: wan_delay_loss, at: 30, for: 30, params: {delay_ms: 100, loss_pct: 1}}
+
+  wan_cut:
+    description: Coupure WAN de 30 s (mode déconnecté, file locale, reprise)
+    faults:
+      - {type: wan_down, at: 30, for: 30}
+
+  cloud_down:
+    description: Service Cloud indisponible pendant 30 s
+    faults:
+      - {type: cloud_down, at: 30, for: 30}
+
+  broker_down:
+    description: Broker MQTT Edge indisponible pendant 15 s
+    faults:
+      - {type: broker_down, at: 30, for: 15}
+
+  edge_storage_full:
+    description: Stockage Edge saturé (file limitée à 1000 événements) pendant une coupure WAN de 30 s
+    faults:
+      - {type: edge_storage_full, at: 25, for: 45, params: {max_queue: 1000}}
+      - {type: wan_down, at: 30, for: 30}
+
+  edge_restart:
+    description: Redémarrage de la passerelle Edge (arrêt 10 s puis reconnexion)
+    faults:
+      - {type: edge_restart, at: 30, for: 10}

@@ -1,0 +1,136 @@
+{
+  "nominal": {
+    "respected": true,
+    "good_pct": 100.0,
+    "loss_pct": 0.0,
+    "p50": 0.012700080871582031,
+    "p95": 0.018581271171569824,
+    "p99": 0.023062772750854492,
+    "sent": 9000,
+    "received": 9000,
+    "lost": 0,
+    "incidents": []
+  },
+  "wan_degrade": {
+    "respected": true,
+    "good_pct": 100.0,
+    "loss_pct": 0.0,
+    "p50": 0.014713525772094727,
+    "p95": 0.1814035296440124,
+    "p99": 0.3669472789764407,
+    "sent": 9000,
+    "received": 9000,
+    "lost": 0,
+    "incidents": []
+  },
+  "wan_cut": {
+    "respected": false,
+    "good_pct": 62.71111111111111,
+    "loss_pct": 0.0,
+    "p50": 0.015948057174682617,
+    "p95": 29.03803822994232,
+    "p99": 32.432753200531,
+    "sent": 9000,
+    "received": 9000,
+    "lost": 0,
+    "incidents": [
+      {
+        "responsible_label": "WAN",
+        "detail": "+13.78 s de latence moyenne sur ce segment par rapport au régime nominal",
+        "mttd_s": 2.0787837505340576,
+        "mttr_s": 42.07878375053406,
+        "duration_s": 40.0,
+        "late": 3356,
+        "lost": 0
+      }
+    ]
+  },
+  "cloud_down": {
+    "respected": false,
+    "good_pct": 63.7,
+    "loss_pct": 0.0,
+    "p50": 0.01586759090423584,
+    "p95": 28.17519751787185,
+    "p99": 31.472729284763336,
+    "sent": 9000,
+    "received": 9000,
+    "lost": 0,
+    "incidents": [
+      {
+        "responsible_label": "Cloud",
+        "detail": "+12.99 s de latence moyenne sur ce segment par rapport au régime nominal",
+        "mttd_s": 2.0678014755249023,
+        "mttr_s": 42.0678014755249,
+        "duration_s": 40.0,
+        "late": 3267,
+        "lost": 0
+      }
+    ]
+  },
+  "broker_down": {
+    "respected": false,
+    "good_pct": 79.37777777777778,
+    "loss_pct": 0.0,
+    "p50": 0.014240384101867676,
+    "p95": 15.066425049304959,
+    "p99": 18.403714928627018,
+    "sent": 9000,
+    "received": 9000,
+    "lost": 0,
+    "incidents": [
+      {
+        "responsible_label": "Réseau local / broker MQTT",
+        "detail": "+7.47 s de latence moyenne sur ce segment par rapport au régime nominal",
+        "mttd_s": 2.116830587387085,
+        "mttr_s": 27.116830587387085,
+        "duration_s": 25.0,
+        "late": 1856,
+        "lost": 0
+      }
+    ]
+  },
+  "edge_storage_full": {
+    "respected": false,
+    "good_pct": 64.65555555555555,
+    "loss_pct": 25.77777777777778,
+    "p50": 0.012941837310791016,
+    "p95": 6.97413710355758,
+    "p99": 9.35715408563614,
+    "sent": 9000,
+    "received": 6680,
+    "lost": 2320,
+    "incidents": [
+      {
+        "responsible_label": "Passerelle Edge",
+        "detail": "stockage Edge saturé : 2327 événements évincés de la file",
+        "mttd_s": 2.06581449508667,
+        "mttr_s": 42.06581449508667,
+        "duration_s": 40.0,
+        "late": 861,
+        "lost": 2320
+      }
+    ]
+  },
+  "edge_restart": {
+    "respected": false,
+    "good_pct": 88.61111111111111,
+    "loss_pct": 11.38888888888889,
+    "p50": 0.012315034866333008,
+    "p95": 0.01803812980651855,
+    "p99": 0.02085386276245118,
+    "sent": 9000,
+    "received": 7975,
+    "lost": 1025,
+    "incidents": [
+      {
+        "responsible_label": "Passerelle Edge",
+        "detail": "passerelle Edge arrêtée : 1025 événements publiés pendant l'arrêt n'ont pas été conservés par le broker",
+        "mttd_s": 2.064810276031494,
+        "mttr_s": 22.064810276031494,
+        "duration_s": 20.0,
+        "late": 0,
+        "lost": 1025
+      }
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+# Alertes temps réel, cohérentes avec le SLO de slo/slo.yaml
+groups:
+  - name: edgeslo
+    rules:
+      - alert: SLOLatenceP99
+        expr: histogram_quantile(0.99, sum(rate(cloud_e2e_latency_seconds_bucket[1m])) by (le)) > 2
+        for: 10s
+        labels: {severity: critical}
+        annotations:
+          summary: "p99 capteur->dashboard > 2 s"
+      - alert: EdgeCloudInjoignable
+        expr: edge_cloud_reachable == 0
+        for: 5s
+        labels: {severity: critical}
+        annotations:
+          summary: "L'Edge n'arrive plus à joindre le Cloud (cause : edge_forward_errors_total)"
+      - alert: EdgeFileSaturee
+        expr: edge_backlog / edge_queue_capacity > 0.8
+        for: 5s
+        labels: {severity: warning}
+        annotations:
+          summary: "File locale Edge remplie à plus de 80 %"
+      - alert: EdgeBrokerDeconnecte
+        expr: edge_mqtt_connected == 0
+        for: 5s
+        labels: {severity: critical}
+      - alert: EdgeEvenementsJetes
+        expr: increase(edge_dropped_total{reason="edge_storage_full"}[1m]) > 0
+        labels: {severity: critical}

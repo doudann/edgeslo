@@ -1,0 +1,2 @@
+t_start,t_end,type,params
+1795851559.8385515,1795851589.855339,wan_delay_loss,"{""delay_ms"": 100, ""loss_pct"": 1}"

@@ -1,0 +1,2 @@
+2026-11-28 08:40:33,099 [load] INFO 100 capteurs, 10 connexions, 100.0 ev/s au total, 90 s
+2026-11-28 08:42:08,444 [load] INFO 9000 événements envoyés, 0 erreurs de publication -> /home/claude/edgeslo/reports/wan_cut/data/sent.csv

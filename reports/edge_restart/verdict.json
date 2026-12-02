@@ -1,0 +1,105 @@
+{
+  "name": "edge_restart",
+  "sent": 9000,
+  "received": 7975,
+  "lost": 1025,
+  "loss_pct": 11.38888888888889,
+  "good_pct": 88.61111111111111,
+  "duplicates_in_cloud": 0,
+  "windows": 18,
+  "violating_windows": 4,
+  "p50": 0.012315034866333008,
+  "p50_ci": [
+    0.01219509243965149,
+    0.012403249740600586
+  ],
+  "p95": 0.01803812980651855,
+  "p95_ci": [
+    0.017921590209007264,
+    0.018199972510337826
+  ],
+  "p99": 0.02085386276245118,
+  "p99_ci": [
+    0.020143776535987878,
+    0.021368503570556675
+  ],
+  "respected": false,
+  "segments": [
+    {
+      "segment": "capteur",
+      "label": "Capteur",
+      "p50": 0.0015363693237304688,
+      "p95": 0.002905440330505371,
+      "p99": 0.0030232191085815432,
+      "share": 12.36933479065298
+    },
+    {
+      "segment": "reseau_local",
+      "label": "Réseau local / broker MQTT",
+      "p50": 0.0008559226989746094,
+      "p95": 0.0017292976379394524,
+      "p99": 0.0029026794433593866,
+      "share": 7.873488538962185
+    },
+    {
+      "segment": "edge",
+      "label": "Passerelle Edge",
+      "p50": 0.005052328109741211,
+      "p95": 0.0099045991897583,
+      "p99": 0.011018877029418946,
+      "share": 41.04275643658824
+    },
+    {
+      "segment": "wan",
+      "label": "WAN",
+      "p50": 0.004357814788818359,
+      "p95": 0.0056688785552978516,
+      "p99": 0.006891489028930664,
+      "share": 36.437713351375805
+    },
+    {
+      "segment": "cloud",
+      "label": "Cloud",
+      "p50": 0.00025773048400878906,
+      "p95": 0.00043582916259765625,
+      "p99": 0.0008346700668334967,
+      "share": 2.2767068824207977
+    }
+  ],
+  "incidents": [
+    {
+      "t_start": 1795852077.0673225,
+      "t_end": 1795852097.0673225,
+      "duration_s": 20.0,
+      "windows": 4,
+      "responsible": "edge",
+      "responsible_label": "Passerelle Edge",
+      "detail": "passerelle Edge arrêtée : 1025 événements publiés pendant l'arrêt n'ont pas été conservés par le broker",
+      "excess_s": {
+        "capteur": -1.9599678877694864e-05,
+        "reseau_local": 6.887056888678139e-06,
+        "edge": 3.5401218262901685e-05,
+        "wan": -2.74556355598643e-05,
+        "cloud": -1.2897222470011592e-07
+      },
+      "p50": 0.012397050857543945,
+      "p95": 0.018328213691711424,
+      "p99": 0.021863460540771477,
+      "max_latency_s": 0.028050661087036133,
+      "events": 2000,
+      "late": 0,
+      "lost": 1025,
+      "sensors_affected_pct": 100.0,
+      "correction": "Utiliser un broker à sessions persistantes (mosquitto `persistence true`, passerelle en `clean_session=False`) pour que les messages attendent la passerelle ; redémarrage automatique en moins de 5 s ; passerelle de secours.",
+      "fault": {
+        "t_start": 1795852082.0025122,
+        "t_end": 1795852092.003452,
+        "type": "edge_restart",
+        "params": "{}"
+      },
+      "mttd_s": 2.064810276031494,
+      "mttr_s": 22.064810276031494,
+      "recovery_after_fault_s": 12.063870429992676
+    }
+  ]
+}

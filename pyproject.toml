@@ -1,0 +1,9 @@
+[project]
+name = "edgeslo"
+version = "1.0.0"
+description = "SLA outillée de bout en bout pour un système Edge–Cloud"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

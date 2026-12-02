@@ -1,0 +1,74 @@
+# Nœud EDGE : broker MQTT + passerelle + émulateur WAN + exportateur système.
+# Lancé par Ansible :  docker compose -f docker-compose.edge.yml --env-file .env up -d
+name: edgeslo-edge
+
+x-app: &app
+  image: ${EDGESLO_IMAGE:-edgeslo:latest}
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: edgeslo-mosquitto
+    restart: unless-stopped
+    ports: ["1883:1883"]
+    volumes:
+      - ../mqtt/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mqtt-data:/mosquitto/data
+
+  edge-gateway:
+    <<: *app
+    container_name: edgeslo-edge-gateway
+    command: ["python", "-m", "edgeslo.edge_gateway"]
+    depends_on: [mosquitto, wan-emulator]
+    environment:
+      NODE_ID: ${NODE_ID:-edge-01}
+      NODE_SECRET: ${NODE_SECRET:?NODE_SECRET manquant}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:?ADMIN_TOKEN manquant}
+      MQTT_HOST: mosquitto
+      CLOUD_URL: http://wan-emulator:8080
+      EDGE_DATA_DIR: /data/edge
+      MAX_QUEUE: ${MAX_QUEUE:-200000}
+    volumes: ["edge-data:/data"]
+    ports: ["9101:9101"]
+    deploy:
+      resources:
+        limits: {cpus: "1.0", memory: 256M}   # ressources Edge limitées
+
+  wan-emulator:
+    <<: *app
+    container_name: edgeslo-wan
+    command: ["python", "-m", "edgeslo.wan_emulator"]
+    environment:
+      WAN_UPSTREAM: http://${CLOUD_HOST:?CLOUD_HOST manquant}:8000
+      WAN_RATE_KBPS: ${WAN_RATE_KBPS:-5000}
+      ADMIN_TOKEN: ${ADMIN_TOKEN}
+    ports: ["8080:8080"]
+
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    container_name: edgeslo-node-exporter
+    restart: unless-stopped
+    pid: host
+    ports: ["9100:9100"]
+    volumes: ["/:/host:ro,rslave"]
+    command: ["--path.rootfs=/host"]
+
+  # Générateur de charge (lancé à la demande) :
+  #   docker compose -f docker-compose.edge.yml run --rm loadgen --duration 90
+  loadgen:
+    <<: *app
+    profiles: ["load"]
+    restart: "no"
+    entrypoint: ["python", "-m", "edgeslo.load_generator", "--broker", "mosquitto:1883",
+                 "--out", "/data/sent.csv"]
+    volumes: ["edge-data:/data"]
+    depends_on: [mosquitto]
+
+volumes:
+  mqtt-data:
+  edge-data:

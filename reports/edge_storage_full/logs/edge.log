@@ -1,0 +1,8 @@
+2026-11-28 08:45:44,830 [edge] INFO passerelle edge-01 : MQTT 127.0.0.1:1883 -> http://127.0.0.1:8080 (file /home/claude/edgeslo/reports/edge_storage_full/data/edge, capacité 200000)
+2026-11-28 08:45:44,834 [edge] INFO connecté au broker MQTT (Success)
+2026-11-28 08:45:48,134 [edge] INFO Cloud joignable à nouveau, reprise de l'envoi
+2026-11-28 08:46:13,033 [edge] WARNING capacité de la file Edge fixée à 1000
+2026-11-28 08:46:21,042 [edge] WARNING échec d'envoi (wan : ReadTimeout) -> mise en file locale
+2026-11-28 08:46:51,250 [edge] INFO Cloud joignable à nouveau, reprise de l'envoi
+2026-11-28 08:46:58,036 [edge] WARNING capacité de la file Edge fixée à 200000
+2026-11-28 08:47:26,946 [edge] WARNING déconnecté du broker MQTT (Unspecified error)

@@ -1,0 +1,105 @@
+{
+  "name": "edge_storage_full",
+  "sent": 9000,
+  "received": 6680,
+  "lost": 2320,
+  "loss_pct": 25.77777777777778,
+  "good_pct": 64.65555555555555,
+  "duplicates_in_cloud": 0,
+  "windows": 18,
+  "violating_windows": 8,
+  "p50": 0.012941837310791016,
+  "p50_ci": [
+    0.012838628888130189,
+    0.013050344586372376
+  ],
+  "p95": 6.97413710355758,
+  "p95_ci": [
+    6.597807870209216,
+    7.292984593212604
+  ],
+  "p99": 9.35715408563614,
+  "p99_ci": [
+    9.228904581964017,
+    13.648014618516052
+  ],
+  "respected": false,
+  "segments": [
+    {
+      "segment": "capteur",
+      "label": "Capteur",
+      "p50": 0.0015360116958618164,
+      "p95": 0.002893221378326416,
+      "p99": 0.003020486831665039,
+      "share": 0.16284298809907027
+    },
+    {
+      "segment": "reseau_local",
+      "label": "Réseau local / broker MQTT",
+      "p50": 0.0008366107940673828,
+      "p95": 0.001616764068603515,
+      "p99": 0.0036103796958923346,
+      "share": 0.10978197455067254
+    },
+    {
+      "segment": "edge",
+      "label": "Passerelle Edge",
+      "p50": 0.0054732561111450195,
+      "p95": 0.4519376754760742,
+      "p99": 0.6696500778198242,
+      "share": 6.238587964223906
+    },
+    {
+      "segment": "wan",
+      "label": "WAN",
+      "p50": 0.004607439041137695,
+      "p95": 6.755988621711726,
+      "p99": 9.353853218555452,
+      "share": 93.44205977306162
+    },
+    {
+      "segment": "cloud",
+      "label": "Cloud",
+      "p50": 0.00027632713317871094,
+      "p95": 0.0012831687927246094,
+      "p99": 0.0014495849609375,
+      "share": 0.0467273266199656
+    }
+  ],
+  "incidents": [
+    {
+      "t_start": 1795851973.0865717,
+      "t_end": 1795852013.0865717,
+      "duration_s": 40.0,
+      "windows": 8,
+      "responsible": "edge",
+      "responsible_label": "Passerelle Edge",
+      "detail": "stockage Edge saturé : 2327 événements évincés de la file",
+      "excess_s": {
+        "capteur": 3.477002324468628e-05,
+        "reseau_local": -1.2674195613969095e-06,
+        "edge": 0.2137632735823506,
+        "wan": 3.4792649086944545,
+        "cloud": 0.0006037791616470414
+      },
+      "p50": 2.263841152191162,
+      "p95": 9.238805389404297,
+      "p99": 27.62605749607091,
+      "max_latency_s": 33.168235301971436,
+      "events": 3999,
+      "late": 861,
+      "lost": 2320,
+      "sensors_affected_pct": 100.0,
+      "correction": "Agrandir le stockage local de l'Edge, compresser/agréger les événements non prioritaires pendant les coupures et alerter à 80 % de remplissage.",
+      "fault": {
+        "t_start": 1795851978.0207572,
+        "t_end": 1795852008.0341823,
+        "type": "wan_down",
+        "params": "{}"
+      },
+      "mttd_s": 2.06581449508667,
+      "mttr_s": 42.06581449508667,
+      "recovery_after_fault_s": 12.05238938331604
+    }
+  ]
+}

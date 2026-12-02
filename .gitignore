@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+/data/
+*.db
+*.db-wal
+*.db-shm
+.env
+deploy/ansible/inventory.ini
+deploy/ansible/group_vars/all/vault.yml
+deploy/terraform/.terraform/
+deploy/terraform/*.tfstate*
+deploy/terraform/terraform.tfvars
+*.pem

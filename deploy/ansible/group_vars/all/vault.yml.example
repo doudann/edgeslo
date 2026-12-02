@@ -1,0 +1,5 @@
+# Copier en vault.yml puis chiffrer :  ansible-vault encrypt group_vars/all/vault.yml
+# Les secrets ne sont jamais en clair dans le dépôt ni dans les images.
+vault_node_secret: "générer avec : openssl rand -hex 32"
+vault_admin_token: "générer avec : openssl rand -hex 24"
+vault_grafana_password: "un-mot-de-passe-solide"

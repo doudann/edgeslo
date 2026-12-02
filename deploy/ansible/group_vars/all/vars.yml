@@ -1,0 +1,5 @@
+app_dir: /opt/edgeslo
+edgeslo_image: edgeslo:latest
+node_id: edge-01
+wan_rate_kbps: 5000
+max_queue: 200000

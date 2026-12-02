@@ -1,0 +1,13 @@
+fastapi>=0.110
+uvicorn>=0.29
+starlette>=0.37
+httpx>=0.27
+paho-mqtt>=2.0
+prometheus-client>=0.20
+numpy>=1.26
+pandas>=2.1
+matplotlib>=3.8
+PyYAML>=6.0
+psutil>=5.9
+amqtt>=0.11      # broker MQTT pour l'exécution locale sans Docker
+pytest>=8.0

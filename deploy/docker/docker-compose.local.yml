@@ -1,0 +1,8 @@
+# Tout sur une seule machine avec Docker (test avant le déploiement réel).
+#   cp deploy/docker/.env.example deploy/docker/.env   (puis éditer)
+#   docker build -t edgeslo:latest -f deploy/docker/Dockerfile .
+#   docker compose -f deploy/docker/docker-compose.local.yml --env-file deploy/docker/.env up -d
+# Dashboard : http://localhost:8000   Grafana : http://localhost:3000
+include:
+  - path: docker-compose.cloud.yml
+  - path: docker-compose.edge.yml

@@ -1,0 +1,40 @@
+[2026-11-28 15:41:17,012] :: INFO - Loading plugins from config
+[2026-11-28 15:41:17,017] :: INFO - Listener 'default' bind to 0.0.0.0:1883 (max_connections=0)
+[2026-11-28 15:41:17,017] :: INFO - Starting session expiration monitor.
+[2026-11-28 15:41:17,178] :: INFO - Listener 'default': Connection acquired; 1/∞ connections in use
+[2026-11-28 15:41:17,178] :: INFO - Connection from 127.0.0.1:49942 on listener 'default'
+[2026-11-28 15:41:17,178] :: ERROR - No data from (client @=127.0.0.1:49942) : No data to decode MQTT packet fixed header
+[2026-11-28 15:41:17,178] :: WARNING - Failed to initialize client session > No data to decode MQTT packet fixed header
+[2026-11-28 15:41:17,178] :: INFO - Listener 'default': Connection released; 0/∞ connections in use
+[2026-11-28 15:41:18,041] :: INFO - Listener 'default': Connection acquired; 1/∞ connections in use
+[2026-11-28 15:41:18,041] :: INFO - Connection from 127.0.0.1:39961 on listener 'default'
+[2026-11-28 15:41:19,667] :: INFO - Listener 'default': Connection acquired; 2/∞ connections in use
+[2026-11-28 15:41:19,667] :: INFO - Connection from 127.0.0.1:40579 on listener 'default'
+[2026-11-28 15:41:19,667] :: INFO - Listener 'default': Connection acquired; 3/∞ connections in use
+[2026-11-28 15:41:19,667] :: INFO - Connection from 127.0.0.1:57861 on listener 'default'
+[2026-11-28 15:41:19,668] :: INFO - Listener 'default': Connection acquired; 4/∞ connections in use
+[2026-11-28 15:41:19,668] :: INFO - Connection from 127.0.0.1:54539 on listener 'default'
+[2026-11-28 15:41:19,670] :: INFO - Listener 'default': Connection acquired; 5/∞ connections in use
+[2026-11-28 15:41:19,670] :: INFO - Connection from 127.0.0.1:48289 on listener 'default'
+[2026-11-28 15:41:19,671] :: INFO - Listener 'default': Connection acquired; 6/∞ connections in use
+[2026-11-28 15:41:19,671] :: INFO - Connection from 127.0.0.1:58787 on listener 'default'
+[2026-11-28 15:41:19,672] :: INFO - Listener 'default': Connection acquired; 7/∞ connections in use
+[2026-11-28 15:41:19,673] :: INFO - Connection from 127.0.0.1:50709 on listener 'default'
+[2026-11-28 15:41:19,673] :: INFO - Listener 'default': Connection acquired; 8/∞ connections in use
+[2026-11-28 15:41:19,673] :: INFO - Connection from 127.0.0.1:37487 on listener 'default'
+[2026-11-28 15:41:19,675] :: INFO - Listener 'default': Connection acquired; 9/∞ connections in use
+[2026-11-28 15:41:19,675] :: INFO - Connection from 127.0.0.1:43719 on listener 'default'
+[2026-11-28 15:41:19,676] :: INFO - Listener 'default': Connection acquired; 10/∞ connections in use
+[2026-11-28 15:41:19,676] :: INFO - Connection from 127.0.0.1:42751 on listener 'default'
+[2026-11-28 15:41:19,678] :: INFO - Listener 'default': Connection acquired; 11/∞ connections in use
+[2026-11-28 15:41:19,678] :: INFO - Connection from 127.0.0.1:49541 on listener 'default'
+[2026-11-28 15:42:52,074] :: INFO - Listener 'default': Connection released; 10/∞ connections in use
+[2026-11-28 15:42:52,162] :: INFO - Listener 'default': Connection released; 9/∞ connections in use
+[2026-11-28 15:42:53,163] :: INFO - Listener 'default': Connection released; 8/∞ connections in use
+[2026-11-28 15:42:53,975] :: INFO - Listener 'default': Connection released; 7/∞ connections in use
+[2026-11-28 15:42:54,074] :: INFO - Listener 'default': Connection released; 6/∞ connections in use
+[2026-11-28 15:42:54,926] :: INFO - Listener 'default': Connection released; 5/∞ connections in use
+[2026-11-28 15:42:54,994] :: INFO - Listener 'default': Connection released; 4/∞ connections in use
+[2026-11-28 15:42:55,106] :: INFO - Listener 'default': Connection released; 3/∞ connections in use
+[2026-11-28 15:42:55,124] :: INFO - Listener 'default': Connection released; 2/∞ connections in use
+[2026-11-28 15:42:56,124] :: INFO - Listener 'default': Connection released; 1/∞ connections in use

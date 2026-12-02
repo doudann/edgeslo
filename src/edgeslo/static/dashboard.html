@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EdgeSLO — Dashboard</title>
+<style>
+  :root { --bg:#0f1419; --card:#1a2129; --text:#e6e9ec; --muted:#8b96a3; --ok:#3fb950; --bad:#f85149; --warn:#d29922; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:16px 24px; border-bottom:1px solid #2a333d; display:flex; justify-content:space-between; align-items:center; }
+  h1 { font-size:18px; margin:0; }
+  .badge { padding:4px 10px; border-radius:12px; font-size:13px; font-weight:600; }
+  .ok { background:rgba(63,185,80,.15); color:var(--ok); } .bad { background:rgba(248,81,73,.15); color:var(--bad); }
+  main { padding:20px 24px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:20px; }
+  .card { background:var(--card); border-radius:8px; padding:14px; }
+  .label { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+  .value { font-size:26px; font-weight:600; margin-top:6px; font-variant-numeric: tabular-nums; }
+  table { width:100%; border-collapse:collapse; font-size:14px; font-variant-numeric: tabular-nums; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid #2a333d; }
+  th { color:var(--muted); font-weight:500; }
+  tr.alert td { color:var(--warn); }
+  .slo { color:var(--muted); font-size:13px; margin-bottom:14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>EdgeSLO — capteurs Edge → Cloud</h1>
+  <span id="verdict" class="badge ok">…</span>
+</header>
+<main>
+  <div class="slo">SLO : 99 % des événements visibles ici en moins de 2 s (100 capteurs, WAN 5 Mbit/s), pertes &lt; 0,1 %.</div>
+  <div class="grid">
+    <div class="card"><div class="label">Événements</div><div class="value" id="total">–</div></div>
+    <div class="card"><div class="label">Débit (ev/s)</div><div class="value" id="rate">–</div></div>
+    <div class="card"><div class="label">Capteurs actifs</div><div class="value" id="sensors">–</div></div>
+    <div class="card"><div class="label">p50 (60 s)</div><div class="value" id="p50">–</div></div>
+    <div class="card"><div class="label">p99 (60 s)</div><div class="value" id="p99">–</div></div>
+    <div class="card"><div class="label">Alertes</div><div class="value" id="alerts">–</div></div>
+  </div>
+  <div class="card">
+    <table>
+      <thead><tr><th>Capteur</th><th>Valeur</th><th>Zone</th><th>Latence</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</main>
+<script>
+const fmt = s => s == null ? "–" : (s < 1 ? (s*1000).toFixed(0) + " ms" : s.toFixed(2) + " s");
+async function refresh() {
+  try {
+    const [st, rec] = await Promise.all([fetch("/api/stats").then(r => r.json()),
+                                         fetch("/api/recent?limit=20").then(r => r.json())]);
+    document.getElementById("total").textContent = st.total.toLocaleString("fr-FR");
+    document.getElementById("rate").textContent = st.rate_per_s;
+    document.getElementById("sensors").textContent = st.sensors_active;
+    document.getElementById("p50").textContent = fmt(st.p50_s);
+    document.getElementById("p99").textContent = fmt(st.p99_s);
+    document.getElementById("alerts").textContent = st.alerts;
+    const v = document.getElementById("verdict");
+    const ok = st.p99_s == null || st.p99_s < 2;
+    v.textContent = ok ? "SLO respecté" : "SLO violé";
+    v.className = "badge " + (ok ? "ok" : "bad");
+    document.getElementById("rows").innerHTML = rec.map(e =>
+      `<tr class="${e.alert ? "alert" : ""}"><td>${e.sensor_id}</td><td>${e.value}</td>` +
+      `<td>${e.zone ?? ""}</td><td>${fmt(e.latency_s)}</td></tr>`).join("");
+  } catch (e) { /* Cloud injoignable : on réessaie au prochain cycle */ }
+}
+refresh(); setInterval(refresh, 500);
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+# Généré automatiquement par Terraform (deploy/terraform) ; sinon, pour la
+# démo avec les IP fournies par l'enseignant, copier en inventory.ini :
+[cloud]
+cloud-node ansible_host=203.0.113.10 ansible_user=ubuntu
+
+[edge]
+edge-node ansible_host=203.0.113.20 ansible_user=ubuntu

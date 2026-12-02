@@ -1,0 +1,59 @@
+# Nœud CLOUD (VM AWS EC2) : API + dashboard, Prometheus, Grafana.
+name: edgeslo-cloud
+
+services:
+  cloud-api:
+    image: ${EDGESLO_IMAGE:-edgeslo:latest}
+    container_name: edgeslo-cloud-api
+    command: ["python", "-m", "edgeslo.cloud_api"]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    environment:
+      NODE_SECRETS: ${NODE_SECRETS:?NODE_SECRETS manquant}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:?ADMIN_TOKEN manquant}
+      CLOUD_DB: /data/cloud/events.db
+    volumes: ["cloud-data:/data"]
+    ports: ["8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 2s
+      retries: 3
+
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    container_name: edgeslo-prometheus
+    restart: unless-stopped
+    volumes:
+      - ../../monitoring/prometheus:/etc/prometheus:ro
+      - prom-data:/prometheus
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=7d"]
+    extra_hosts: ["edge:${EDGE_HOST:-127.0.0.1}"]
+    ports: ["9090:9090"]
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    container_name: edgeslo-grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?GRAFANA_PASSWORD manquant}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ../../monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+    ports: ["3000:3000"]
+
+  node-exporter-cloud:
+    image: prom/node-exporter:v1.8.2
+    container_name: edgeslo-node-exporter-cloud
+    restart: unless-stopped
+    pid: host
+    volumes: ["/:/host:ro,rslave"]
+    command: ["--path.rootfs=/host"]
+
+volumes:
+  cloud-data:
+  prom-data:

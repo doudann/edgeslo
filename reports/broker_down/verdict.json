@@ -1,0 +1,105 @@
+{
+  "name": "broker_down",
+  "sent": 9000,
+  "received": 9000,
+  "lost": 0,
+  "loss_pct": 0.0,
+  "good_pct": 79.37777777777778,
+  "duplicates_in_cloud": 0,
+  "windows": 18,
+  "violating_windows": 5,
+  "p50": 0.014240384101867676,
+  "p50_ci": [
+    0.014088273048400879,
+    0.014357897639274596
+  ],
+  "p95": 15.066425049304959,
+  "p95_ci": [
+    14.675116300582886,
+    15.473966886401174
+  ],
+  "p99": 18.403714928627018,
+  "p99_ci": [
+    18.25157187861204,
+    18.575371040940286
+  ],
+  "respected": false,
+  "segments": [
+    {
+      "segment": "capteur",
+      "label": "Capteur",
+      "p50": 0.001543283462524414,
+      "p95": 0.0028955936431884766,
+      "p99": 0.003020765781402588,
+      "share": 0.06930236300933242
+    },
+    {
+      "segment": "reseau_local",
+      "label": "Réseau local / broker MQTT",
+      "p50": 0.0010118484497070312,
+      "p95": 14.729907417297362,
+      "p99": 18.326553285121918,
+      "share": 93.38737120581446
+    },
+    {
+      "segment": "edge",
+      "label": "Passerelle Edge",
+      "p50": 0.006476879119873047,
+      "p95": 0.8810573935508728,
+      "p99": 1.0537471818923951,
+      "share": 5.737741303044657
+    },
+    {
+      "segment": "wan",
+      "label": "WAN",
+      "p50": 0.005152106285095215,
+      "p95": 0.060439109802246094,
+      "p99": 0.06734323501586914,
+      "share": 0.7814344935818479
+    },
+    {
+      "segment": "cloud",
+      "label": "Cloud",
+      "p50": 0.0003008842468261719,
+      "p95": 0.0014271736145019531,
+      "p99": 0.002291440963745117,
+      "share": 0.024150634549708856
+    }
+  ],
+  "incidents": [
+    {
+      "t_start": 1795851868.1376257,
+      "t_end": 1795851893.1376257,
+      "duration_s": 25.0,
+      "windows": 5,
+      "responsible": "reseau_local",
+      "responsible_label": "Réseau local / broker MQTT",
+      "detail": "+7.47 s de latence moyenne sur ce segment par rapport au régime nominal",
+      "excess_s": {
+        "capteur": 5.626106262207045e-06,
+        "reseau_local": 7.467322964382172,
+        "edge": 0.43635204658508303,
+        "wan": 0.04380262880325317,
+        "cloud": 0.0008177336692810058
+      },
+      "p50": 7.611859679222107,
+      "p95": 18.0498629450798,
+      "p99": 18.947666614055635,
+      "max_latency_s": 19.19319987297058,
+      "events": 2500,
+      "late": 1856,
+      "lost": 0,
+      "sensors_affected_pct": 100.0,
+      "correction": "Superviser le broker MQTT (redémarrage auto, healthcheck), le doubler (bridge MQTT) et garder la file côté capteur (QoS 1).",
+      "fault": {
+        "t_start": 1795851873.020795,
+        "t_end": 1795851888.022529,
+        "type": "broker_down",
+        "params": "{}"
+      },
+      "mttd_s": 2.116830587387085,
+      "mttr_s": 27.116830587387085,
+      "recovery_after_fault_s": 12.115096807479858
+    }
+  ]
+}

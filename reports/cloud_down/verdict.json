@@ -1,0 +1,105 @@
+{
+  "name": "cloud_down",
+  "sent": 9000,
+  "received": 9000,
+  "lost": 0,
+  "loss_pct": 0.0,
+  "good_pct": 63.7,
+  "duplicates_in_cloud": 0,
+  "windows": 18,
+  "violating_windows": 8,
+  "p50": 0.01586759090423584,
+  "p50_ci": [
+    0.01568710505962372,
+    0.01606706976890564
+  ],
+  "p95": 28.17519751787185,
+  "p95_ci": [
+    27.705664468705635,
+    28.526241540908813
+  ],
+  "p99": 31.472729284763336,
+  "p99_ci": [
+    31.35077623844147,
+    31.642509940505033
+  ],
+  "respected": false,
+  "segments": [
+    {
+      "segment": "capteur",
+      "label": "Capteur",
+      "p50": 0.0015522241592407227,
+      "p95": 0.0028939604759216303,
+      "p99": 0.0030214858055114748,
+      "share": 0.024863132652241875
+    },
+    {
+      "segment": "reseau_local",
+      "label": "Réseau local / broker MQTT",
+      "p50": 0.0009475946426391602,
+      "p95": 0.0017755150794982908,
+      "p99": 0.0033083057403564455,
+      "share": 0.0168595749261582
+    },
+    {
+      "segment": "edge",
+      "label": "Passerelle Edge",
+      "p50": 0.00765228271484375,
+      "p95": 2.1151988506317134,
+      "p99": 2.3450634479522705,
+      "share": 7.362044392292294
+    },
+    {
+      "segment": "wan",
+      "label": "WAN",
+      "p50": 0.005446314811706543,
+      "p95": 0.06468534469604492,
+      "p99": 0.06562256813049316,
+      "share": 0.4371183226299329
+    },
+    {
+      "segment": "cloud",
+      "label": "Cloud",
+      "p50": 0.00034308433532714844,
+      "p95": 27.7458748102188,
+      "p99": 31.320153188705444,
+      "share": 92.15911457919091
+    }
+  ],
+  "incidents": [
+    {
+      "t_start": 1795876906.1646674,
+      "t_end": 1795876946.1646674,
+      "duration_s": 40.0,
+      "windows": 8,
+      "responsible": "cloud",
+      "responsible_label": "Cloud",
+      "detail": "+12.99 s de latence moyenne sur ce segment par rapport au régime nominal",
+      "excess_s": {
+        "capteur": 1.6463398933410159e-06,
+        "reseau_local": -1.390691419799416e-05,
+        "edge": 1.0259473778605461,
+        "wan": 0.050750518202781675,
+        "cloud": 12.988934912621975
+      },
+      "p50": 13.774308323860168,
+      "p95": 30.436750972270964,
+      "p99": 31.96743952751159,
+      "max_latency_s": 32.310001373291016,
+      "events": 4000,
+      "late": 3267,
+      "lost": 0,
+      "sensors_affected_pct": 100.0,
+      "correction": "Redondance du service d'ingestion (2 instances + répartiteur), redémarrage automatique (restart: always / healthcheck) et alerte sur /health.",
+      "fault": {
+        "t_start": 1795876911.096866,
+        "t_end": 1795876941.0982182,
+        "type": "cloud_down",
+        "params": "{}"
+      },
+      "mttd_s": 2.0678014755249023,
+      "mttr_s": 42.0678014755249,
+      "recovery_after_fault_s": 12.066449165344238
+    }
+  ]
+}

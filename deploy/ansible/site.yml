@@ -1,0 +1,86 @@
+# Déploiement complet depuis des machines vierges (Ubuntu 22.04/24.04) :
+#   ansible-playbook site.yml --ask-vault-pass
+# Idempotent : relancer le playbook redéploie la dernière version du code.
+- name: Socle commun (Docker, horloge synchronisée, code)
+  hosts: all
+  become: true
+  tasks:
+    - name: Paquets système
+      ansible.builtin.apt:
+        name: [docker.io, docker-compose-v2, chrony, rsync, iproute2]
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Docker et chrony actifs (horloges synchronisées = T_WAN fiable)
+      ansible.builtin.service:
+        name: "{{ item }}"
+        state: started
+        enabled: true
+      loop: [docker, chrony]
+
+    - name: Copie du code (sans données ni secrets)
+      ansible.posix.synchronize:
+        src: "{{ playbook_dir }}/../../"
+        dest: "{{ app_dir }}/"
+        delete: true
+        rsync_opts:
+          - "--exclude=.git"
+          - "--exclude=reports"
+          - "--exclude=data"
+          - "--exclude=.env"
+          - "--exclude=deploy/terraform/.terraform"
+          - "--exclude=*.tfstate*"
+
+    # docker build direct : pas de dépendance au SDK Python Docker sur la machine
+    - name: "Construction de l'image (architecture native du nœud : amd64 ou arm64)"
+      ansible.builtin.command:
+        cmd: docker build -t {{ edgeslo_image }} -f deploy/docker/Dockerfile .
+        chdir: "{{ app_dir }}"
+      changed_when: true
+
+    - name: Fichier .env (secrets injectés depuis le vault, droits 0600)
+      ansible.builtin.template:
+        src: templates/env.j2
+        dest: "{{ app_dir }}/deploy/docker/.env"
+        mode: "0600"
+
+- name: Nœud Cloud
+  hosts: cloud
+  become: true
+  tasks:
+    - name: Démarrage API + Prometheus + Grafana
+      ansible.builtin.command:
+        cmd: docker compose -f docker-compose.cloud.yml --env-file .env up -d --force-recreate
+        chdir: "{{ app_dir }}/deploy/docker"
+      changed_when: true
+
+    - name: Attente du service Cloud
+      ansible.builtin.uri:
+        url: "http://localhost:8000/health"
+      register: health
+      retries: 20
+      delay: 2
+      until: health.status == 200
+
+- name: Nœud Edge
+  hosts: edge
+  become: true
+  tasks:
+    - name: Démarrage broker + passerelle + émulateur WAN
+      ansible.builtin.command:
+        cmd: docker compose -f docker-compose.edge.yml --env-file .env up -d --force-recreate
+        chdir: "{{ app_dir }}/deploy/docker"
+      changed_when: true
+
+    - name: Attente de la passerelle
+      ansible.builtin.uri:
+        url: "http://localhost:9101/health"
+      register: health
+      retries: 20
+      delay: 2
+      until: health.status == 200
+
+    - name: Résumé
+      ansible.builtin.debug:
+        msg: "Dashboard : http://{{ hostvars[groups['cloud'][0]].ansible_host }}:8000  —  Grafana : http://{{ hostvars[groups['cloud'][0]].ansible_host }}:3000"

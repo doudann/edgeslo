@@ -1,0 +1,14 @@
+# Définition du SLO vérifié par EdgeSLO (src/edgeslo/slo_check.py)
+name: dashboard-freshness
+context:            # conditions sous lesquelles le SLO s'applique
+  clients: 100      # capteurs simulés
+  rate_per_client: 1  # événements/s par capteur
+  wan_mbit: 5       # débit du lien WAN
+objective:
+  percentile: 99            # 99 % des événements...
+  latency_threshold_s: 2.0  # ...visibles dans le dashboard en moins de 2 s
+  max_loss_pct: 0.1         # pertes < 0,1 %
+evaluation:
+  window_s: 5               # fenêtre de jugement
+# Pertes : un événement du journal d'envoi absent de l'export Cloud. L'orchestrateur
+# attend que la file Edge soit vide (90 s max) avant d'exporter.
