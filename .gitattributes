@@ -1,0 +1,5 @@
+# Fins de ligne Linux partout : les scripts et fichiers de config
+# sont exécutés sur les VM Ubuntu (sinon /bin/bash^M sous Windows).
+* text=auto eol=lf
+*.png binary
+*.pdf binary
