@@ -1,2 +1,2 @@
-2026-11-28 15:39:36,170 [load] INFO 100 capteurs, 10 connexions, 100.0 ev/s au total, 90 s
-2026-11-28 15:41:12,398 [load] INFO 9000 Ã©vÃ©nements envoyÃ©s, 0 erreurs de publication -> /home/claude/edgeslo/reports/nominal/data/sent.csv
+2026-12-02 12:20:08,928 [load] INFO 100 capteurs, 10 connexions, 100.0 ev/s au total, 90 s
+2026-12-02 12:21:46,582 [load] INFO 9000 événements envoyés, 0 erreurs de publication -> C:\Users\DELL\Documents\EdgeSLO\edgeslo\reports\nominal\data\sent.csv

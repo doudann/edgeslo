@@ -1,0 +1,116 @@
+{
+  "name": "nominal_sans_compression",
+  "sent": 9000,
+  "received": 9000,
+  "lost": 0,
+  "loss_pct": 0.0,
+  "good_pct": 100.0,
+  "duplicates_in_cloud": 0,
+  "windows": 18,
+  "violating_windows": 0,
+  "p50": 0.06353199481964111,
+  "p50_ci": [
+    0.06283955872058869,
+    0.06414085030555725
+  ],
+  "p95": 0.13801207542419433,
+  "p95_ci": [
+    0.13442044824361793,
+    0.1407120004296302
+  ],
+  "p99": 0.2631373643875125,
+  "p99_ci": [
+    0.22688421249389656,
+    0.3258817195892334
+  ],
+  "respected": true,
+  "segments": [
+    {
+      "segment": "capteur",
+      "label": "Capteur",
+      "p50": 0.001577138900756836,
+      "p95": 0.002950930595397949,
+      "p99": 0.0030753636360168458,
+      "share": 2.176562771266735
+    },
+    {
+      "segment": "reseau_local",
+      "label": "Réseau local / broker MQTT",
+      "p50": 0.0018154382705688477,
+      "p95": 0.007240724563598627,
+      "p99": 0.09599853277206442,
+      "share": 9.55438097512981
+    },
+    {
+      "segment": "edge",
+      "label": "Passerelle Edge",
+      "p50": 0.030811786651611328,
+      "p95": 0.07741111516952515,
+      "p99": 0.11648665666580203,
+      "share": 47.29361314764073
+    },
+    {
+      "segment": "wan",
+      "label": "WAN",
+      "p50": 0.025491952896118164,
+      "p95": 0.0524446964263916,
+      "p99": 0.06453680992126465,
+      "share": 39.66321513140167
+    },
+    {
+      "segment": "cloud",
+      "label": "Cloud",
+      "p50": 0.0008411407470703125,
+      "p95": 0.00193023681640625,
+      "p99": 0.0030444574356079225,
+      "share": 1.312227974561057
+    }
+  ],
+  "incidents": [],
+  "efficiency": {
+    "energy": {
+      "model": "cpu_s x puissance dynamique par coeur",
+      "nodes": {
+        "edge": {
+          "components": [
+            "broker",
+            "edge"
+          ],
+          "cpu_s": 30.4375,
+          "watts_per_core": 0.9,
+          "joules": 27.39375,
+          "j_per_1000_events": 3.04375
+        },
+        "cloud": {
+          "components": [
+            "cloud"
+          ],
+          "cpu_s": 5.515625,
+          "watts_per_core": 2.76,
+          "joules": 15.223125,
+          "j_per_1000_events": 1.6914583333333333
+        }
+      },
+      "cpu_s_by_component": {
+        "broker": 15.953125,
+        "cloud": 5.515625,
+        "edge": 14.484375,
+        "wan": 43.0
+      },
+      "joules": 42.616875,
+      "j_per_1000_events": 4.7352083333333335
+    },
+    "network": {
+      "payload_raw_bytes": 3135370.0,
+      "payload_sent_bytes": 3135370.0,
+      "requests": 1541.0,
+      "wan_up_bytes": 3135370.0,
+      "wan_down_bytes": 44822.0,
+      "compression_ratio": 1.0,
+      "events_per_request": 5.840363400389357,
+      "wan_bytes_per_event": 399.74111111111114,
+      "naive_bytes_per_event": 648.3744444444444,
+      "wan_volume_avoided_pct": 38.347182783610975
+    }
+  }
+}

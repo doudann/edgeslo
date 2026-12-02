@@ -6,7 +6,7 @@
 |---|---|---|---|
 | Générateur de charge | Edge | 100 capteurs simulés, 1 ev/s chacun, MQTT QoS 1 ; journal `sent.csv` (vérité terrain) | `t_gen`, `t_pub` |
 | Broker MQTT | Edge | mosquitto (Docker, persistance) / amqtt (exécution locale) | — |
-| Passerelle Edge | Edge | validation, anonymisation GPS, décision locale (alerte si valeur > 40), file SQLite persistante bornée, dédup, envoi par lots signés, reprise exponentielle | `t_edge_rx`, `t_first_try`, `t_edge_tx`, `t_blocked`+cause, `t_edge_down` ; métriques Prometheus |
+| Passerelle Edge | Edge | validation, anonymisation GPS, décision locale (alerte si valeur > 40), file SQLite persistante bornée, dédup, envoi par lots compressés (gzip) et signés, reprise exponentielle | `t_edge_rx`, `t_first_try`, `t_edge_tx`, `t_blocked`+cause, `t_edge_down` ; métriques Prometheus |
 | Émulateur WAN | Edge | proxy : délai, pertes (retransmissions TCP modélisées), débit 5 Mbit/s, coupure | octets WAN |
 | API Cloud | Cloud | vérification HMAC, dédup idempotente, stockage, dashboard web public, export | `t_cloud_rx`, `t_stored`, histogrammes e2e et par segment |
 | Prometheus + Grafana | Cloud | métriques, alertes SLO temps réel | — |
@@ -54,7 +54,8 @@ T_cloud        = t_stored - t_cloud_rx    (+ t_blocked si cause = cloud)
 | Déni de service | dashboard public | file Edge bornée, priorités | pas de limitation de débit HTTP |
 | Élévation de privilèges | conteneurs | non root, lecture seule, `cap_drop ALL` | — |
 | Accès aux outils d'administration | Grafana, SSH, API admin | pare-feu IP admin, jeton admin | jeton unique partagé |
-| Chaîne d'approvisionnement | images | CI reproductible, versions fixées | SBOM / cosign non encore intégrés |
+| Chaîne d'approvisionnement | images | CI reproductible, SBOM Syft, scan Grype (échec si faille critique corrigeable), signature cosign sans clé + attestation SBOM, vérification par Ansible avant lancement (mode `registry`) | image de base `python:3.12-slim` non épinglée par condensat ; mode `build` (par défaut) construit sur le nœud sans signature |
+| Bombe de décompression | API `/ingest` | taille compressée ≤ 2 Mo, décompressée ≤ 16 Mo, gzip invalide refusé (400/413) | — |
 
 ## 5. Protocole expérimental
 
@@ -63,7 +64,15 @@ T_cloud        = t_stored - t_cloud_rx    (+ t_blocked si cause = cloud)
 - Perturbation injectée à t = 30 s (à t = 25 s pour le quota de stockage), durée de 10 à 30 s.
 - Après la charge, on attend que la file Edge soit vide (90 s maximum), puis on exporte.
 - Un événement est perdu s'il figure dans `sent.csv` mais pas dans l'export Cloud.
-- Ressources : CPU et mémoire (RSS) de chaque processus échantillonnés chaque seconde.
+- Ressources : CPU et mémoire (RSS) de chaque composant (processus et ses fils) échantillonnés
+  chaque seconde ; un composant relancé pendant une panne est compté sans remise à zéro.
+- Réseau : compteurs Prometheus de la passerelle (octets avant / après compression, requêtes)
+  et de l'émulateur WAN relevés chaque seconde (`data/network.csv`).
+- Énergie : estimation = CPU-s × puissance dynamique par cœur actif (0,9 W Edge, 2,76 W
+  Cloud, `slo/slo.yaml`). C'est un **modèle** : il ignore la consommation au repos, la mémoire,
+  le disque et le réseau physique. Sous Linux avec Intel RAPL lisible, une mesure du package
+  CPU est ajoutée (`data/energy_measured.csv`) ; elle inclut tous les processus de la machine.
 - Données brutes conservées : `reports/<scénario>/data/*.csv`, `events_joined.csv`.
-- Limite : l'exécution de référence tourne sur une seule machine (2 vCPU). Le WAN est émulé
-  au niveau applicatif (pas par `tc netem`, faute de droits root dans l'environnement de mesure).
+- Limite : l'exécution de référence tourne sur une seule machine (PC portable Windows 10,
+  Intel Core i5-4310M, 2 cœurs / 4 threads, 16 Go, Python 3.13) : Edge et Cloud partagent le
+  même CPU. Le WAN est émulé au niveau applicatif (`tc netem` sert sur les VM Linux réelles).

@@ -1,0 +1,4 @@
+2026-12-02 12:22:11,328 [edge] INFO passerelle edge-01 : MQTT 127.0.0.1:1883 -> http://127.0.0.1:8080 (file C:\Users\DELL\Documents\EdgeSLO\edgeslo\reports\nominal_sans_compression\data\edge, capacité 200000)
+2026-12-02 12:22:11,346 [edge] INFO connecté au broker MQTT (Success)
+2026-12-02 12:22:16,977 [edge] INFO Cloud joignable à nouveau, reprise de l'envoi
+2026-12-02 12:23:59,087 [edge] WARNING déconnecté du broker MQTT (Unspecified error)

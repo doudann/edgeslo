@@ -1,105 +1,151 @@
 {
   "name": "edge_restart",
   "sent": 9000,
-  "received": 7975,
-  "lost": 1025,
-  "loss_pct": 11.38888888888889,
-  "good_pct": 88.61111111111111,
+  "received": 7711,
+  "lost": 1289,
+  "loss_pct": 14.322222222222223,
+  "good_pct": 85.57777777777778,
   "duplicates_in_cloud": 0,
-  "windows": 18,
+  "windows": 19,
   "violating_windows": 4,
-  "p50": 0.012315034866333008,
+  "p50": 0.0616605281829834,
   "p50_ci": [
-    0.01219509243965149,
-    0.012403249740600586
+    0.060940098762512204,
+    0.062361299991607666
   ],
-  "p95": 0.01803812980651855,
+  "p95": 0.11452662944793701,
   "p95_ci": [
-    0.017921590209007264,
-    0.018199972510337826
+    0.11013807356357574,
+    0.11783758997917175
   ],
-  "p99": 0.02085386276245118,
+  "p99": 0.18139638900756794,
   "p99_ci": [
-    0.020143776535987878,
-    0.021368503570556675
+    0.1724319148063654,
+    0.18868678987026177
   ],
   "respected": false,
   "segments": [
     {
       "segment": "capteur",
       "label": "Capteur",
-      "p50": 0.0015363693237304688,
-      "p95": 0.002905440330505371,
-      "p99": 0.0030232191085815432,
-      "share": 12.36933479065298
+      "p50": 0.0015952587127685547,
+      "p95": 0.0029550790786743164,
+      "p99": 0.003091931343078613,
+      "share": 1.975944523597316
     },
     {
       "segment": "reseau_local",
       "label": "Réseau local / broker MQTT",
-      "p50": 0.0008559226989746094,
-      "p95": 0.0017292976379394524,
-      "p99": 0.0029026794433593866,
-      "share": 7.873488538962185
+      "p50": 0.0020253658294677734,
+      "p95": 0.00836479663848877,
+      "p99": 0.05486321449279778,
+      "share": 5.039017184148373
     },
     {
       "segment": "edge",
       "label": "Passerelle Edge",
-      "p50": 0.005052328109741211,
-      "p95": 0.0099045991897583,
-      "p99": 0.011018877029418946,
-      "share": 41.04275643658824
+      "p50": 0.030289411544799805,
+      "p95": 0.06671345233917236,
+      "p99": 0.10725634098052964,
+      "share": 58.79158967965759
     },
     {
       "segment": "wan",
       "label": "WAN",
-      "p50": 0.004357814788818359,
-      "p95": 0.0056688785552978516,
-      "p99": 0.006891489028930664,
-      "share": 36.437713351375805
+      "p50": 0.025906801223754883,
+      "p95": 0.03310120105743408,
+      "p99": 0.05010557174682617,
+      "share": 32.91303330574768
     },
     {
       "segment": "cloud",
       "label": "Cloud",
-      "p50": 0.00025773048400878906,
-      "p95": 0.00043582916259765625,
-      "p99": 0.0008346700668334967,
-      "share": 2.2767068824207977
+      "p50": 0.0009353160858154297,
+      "p95": 0.0018486976623535156,
+      "p99": 0.0028219223022460938,
+      "share": 1.2804153068490458
     }
   ],
   "incidents": [
     {
-      "t_start": 1795852077.0673225,
-      "t_end": 1795852097.0673225,
+      "t_start": 1796211392.008707,
+      "t_end": 1796211412.008707,
       "duration_s": 20.0,
       "windows": 4,
       "responsible": "edge",
       "responsible_label": "Passerelle Edge",
-      "detail": "passerelle Edge arrêtée : 1025 événements publiés pendant l'arrêt n'ont pas été conservés par le broker",
+      "detail": "passerelle Edge arrêtée : 1289 événements publiés pendant l'arrêt n'ont pas été conservés par le broker",
       "excess_s": {
-        "capteur": -1.9599678877694864e-05,
-        "reseau_local": 6.887056888678139e-06,
-        "edge": 3.5401218262901685e-05,
-        "wan": -2.74556355598643e-05,
-        "cloud": -1.2897222470011592e-07
+        "capteur": 5.046279867868832e-05,
+        "reseau_local": 0.00034265566543793986,
+        "edge": 0.16321594767693284,
+        "wan": 0.0007314352084210225,
+        "cloud": 6.452993587749032e-05
       },
-      "p50": 0.012397050857543945,
-      "p95": 0.018328213691711424,
-      "p99": 0.021863460540771477,
-      "max_latency_s": 0.028050661087036133,
-      "events": 2000,
-      "late": 0,
-      "lost": 1025,
+      "p50": 0.06380355358123779,
+      "p95": 0.11688054800033565,
+      "p99": 12.947377383708954,
+      "max_latency_s": 13.005182027816772,
+      "events": 1999,
+      "late": 9,
+      "lost": 1289,
       "sensors_affected_pct": 100.0,
       "correction": "Utiliser un broker à sessions persistantes (mosquitto `persistence true`, passerelle en `clean_session=False`) pour que les messages attendent la passerelle ; redémarrage automatique en moins de 5 s ; passerelle de secours.",
       "fault": {
-        "t_start": 1795852082.0025122,
-        "t_end": 1795852092.003452,
+        "t_start": 1796211395.731807,
+        "t_end": 1796211405.7283592,
         "type": "edge_restart",
         "params": "{}"
       },
-      "mttd_s": 2.064810276031494,
-      "mttr_s": 22.064810276031494,
-      "recovery_after_fault_s": 12.063870429992676
+      "mttd_s": 3.276900053024292,
+      "mttr_s": 23.276900053024292,
+      "recovery_after_fault_s": 13.28034782409668
     }
-  ]
+  ],
+  "efficiency": {
+    "energy": {
+      "model": "cpu_s x puissance dynamique par coeur",
+      "nodes": {
+        "edge": {
+          "components": [
+            "broker",
+            "edge"
+          ],
+          "cpu_s": 28.609375,
+          "watts_per_core": 0.9,
+          "joules": 25.7484375,
+          "j_per_1000_events": 3.339182661133446
+        },
+        "cloud": {
+          "components": [
+            "cloud"
+          ],
+          "cpu_s": 5.625,
+          "watts_per_core": 2.76,
+          "joules": 15.524999999999999,
+          "j_per_1000_events": 2.0133575411749445
+        }
+      },
+      "cpu_s_by_component": {
+        "broker": 13.3125,
+        "cloud": 5.625,
+        "edge": 15.296875,
+        "wan": 36.875
+      },
+      "joules": 41.2734375,
+      "j_per_1000_events": 5.352540202308391
+    },
+    "network": {
+      "payload_raw_bytes": 2626358.0,
+      "payload_sent_bytes": 640380.0,
+      "requests": 1319.0,
+      "wan_up_bytes": 656542.0,
+      "wan_down_bytes": 39382.0,
+      "compression_ratio": 4.1012492582529125,
+      "events_per_request": 5.846095526914329,
+      "wan_bytes_per_event": 134.3638957333679,
+      "naive_bytes_per_event": 640.5988847101544,
+      "wan_volume_avoided_pct": 79.02526855098066
+    }
+  }
 }

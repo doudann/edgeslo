@@ -16,20 +16,20 @@ Fenêtre d'évaluation : 5 s.
 | Reçus par le Cloud | 9000 | |
 | Part visible sous 2 s | 100.00 % | ≥ 99 % |
 | Pertes | 0.000 % (0) | < 0.1 % |
-| p50 | 15 ms (IC95 15 ms – 15 ms) | |
-| p95 | 181 ms (IC95 179 ms – 186 ms) | |
-| p99 | 367 ms (IC95 355 ms – 374 ms) | < 2 s |
+| p50 | 81 ms (IC95 79 ms – 83 ms) | |
+| p95 | 302 ms (IC95 296 ms – 308 ms) | |
+| p99 | 461 ms (IC95 429 ms – 482 ms) | < 2 s |
 | Fenêtres en violation | 0 / 18 | 0 |
 
 ## Décomposition par segment (événements reçus)
 
 | Segment | p50 | p95 | p99 | Part moyenne |
 |---|---|---|---|---|
-| Capteur | 2 ms | 3 ms | 3 ms | 2.6 % |
-| Réseau local / broker MQTT | 1 ms | 2 ms | 3 ms | 1.6 % |
-| Passerelle Edge | 7 ms | 110 ms | 251 ms | 47.7 % |
-| WAN | 5 ms | 68 ms | 262 ms | 47.5 % |
-| Cloud | 0 ms | 1 ms | 1 ms | 0.6 % |
+| Capteur | 2 ms | 3 ms | 3 ms | 1.3 % |
+| Réseau local / broker MQTT | 2 ms | 8 ms | 55 ms | 3.4 % |
+| Passerelle Edge | 41 ms | 183 ms | 300 ms | 51.3 % |
+| WAN | 30 ms | 114 ms | 126 ms | 42.9 % |
+| Cloud | 1 ms | 3 ms | 5 ms | 1.1 % |
 
 ![latence](latence_timeline.png)
 
@@ -39,7 +39,7 @@ Fenêtre d'évaluation : 5 s.
 
 | Début (s) | Fin (s) | Type | Paramètres |
 |---|---|---|---|
-| 29.9 | 60.0 | wan_delay_loss | {"delay_ms": 100, "loss_pct": 1} |
+| 28.9 | 59.7 | wan_delay_loss | {"delay_ms": 100, "loss_pct": 1} |
 
 ## Incidents (violations du SLO)
 
@@ -49,10 +49,32 @@ Aucune fenêtre en violation.
 
 | Composant | CPU moyen | CPU max | Mémoire max (RSS) | CPU-s / 1000 événements |
 |---|---|---|---|---|
-| broker | 4.8 % | 7.0 % | 40 Mo | 0.54 |
-| cloud | 5.4 % | 10.0 % | 55 Mo | 0.60 |
-| edge | 8.5 % | 15.0 % | 43 Mo | 0.95 |
-| wan | 9.2 % | 16.0 % | 47 Mo | 1.03 |
+| broker | 21.3 % | 30.3 % | 50 Mo | 2.45 |
+| cloud | 4.9 % | 14.6 % | 61 Mo | 0.58 |
+| edge | 14.1 % | 22.9 % | 50 Mo | 1.64 |
+| wan | 32.9 % | 59.7 % | 53 Mo | 3.86 |
+
+## Énergie et efficacité réseau
+
+Énergie **estimée** = CPU-s du composant × puissance dynamique par cœur actif (hypothèses dans `slo/slo.yaml`, section `energy`). L'émulateur WAN et le générateur de charge sont exclus : ce ne sont pas des composants du système.
+
+| Nœud | Composants | CPU-s | W / cœur | Énergie | J / 1000 événements |
+|---|---|---|---|---|---|
+| edge | broker, edge | 36.8 | 0.9 | 33.1 J | 3.68 |
+| cloud | cloud | 5.2 | 2.76 | 14.3 J | 1.59 |
+| **Total** | | | | **47.4 J** | **5.27** |
+
+| Réseau WAN (montant) | Valeur |
+|---|---|
+| Charge utile avant compression | 3.12 Mo |
+| Charge utile envoyée | 0.68 Mo (compression × 4.6) |
+| Requêtes | 1179 (7.6 événements / requête) |
+| Octets WAN / événement | 115 o |
+| Référence naïve (1 requête par événement, sans compression) | 647 o |
+| **Volume WAN évité** | **82.2 %** |
+| Octets comptés par l'émulateur WAN (renvois compris) | 0.68 Mo |
+
+Surcoût par requête modélisé : 300 o (en-têtes HTTP et TCP/IP).
 
 ## Définitions
 

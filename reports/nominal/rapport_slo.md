@@ -16,20 +16,20 @@ Fenêtre d'évaluation : 5 s.
 | Reçus par le Cloud | 9000 | |
 | Part visible sous 2 s | 100.00 % | ≥ 99 % |
 | Pertes | 0.000 % (0) | < 0.1 % |
-| p50 | 13 ms (IC95 13 ms – 13 ms) | |
-| p95 | 19 ms (IC95 18 ms – 19 ms) | |
-| p99 | 23 ms (IC95 22 ms – 24 ms) | < 2 s |
+| p50 | 62 ms (IC95 62 ms – 63 ms) | |
+| p95 | 135 ms (IC95 129 ms – 140 ms) | |
+| p99 | 341 ms (IC95 317 ms – 373 ms) | < 2 s |
 | Fenêtres en violation | 0 / 18 | 0 |
 
 ## Décomposition par segment (événements reçus)
 
 | Segment | p50 | p95 | p99 | Part moyenne |
 |---|---|---|---|---|
-| Capteur | 2 ms | 3 ms | 3 ms | 12.0 % |
-| Réseau local / broker MQTT | 1 ms | 2 ms | 3 ms | 8.0 % |
-| Passerelle Edge | 5 ms | 10 ms | 12 ms | 40.0 % |
-| WAN | 5 ms | 6 ms | 7 ms | 37.6 % |
-| Cloud | 0 ms | 0 ms | 1 ms | 2.4 % |
+| Capteur | 2 ms | 3 ms | 3 ms | 2.2 % |
+| Réseau local / broker MQTT | 2 ms | 15 ms | 220 ms | 11.3 % |
+| Passerelle Edge | 31 ms | 75 ms | 124 ms | 47.9 % |
+| WAN | 26 ms | 35 ms | 52 ms | 37.0 % |
+| Cloud | 1 ms | 2 ms | 4 ms | 1.6 % |
 
 ![latence](latence_timeline.png)
 
@@ -43,10 +43,32 @@ Aucune fenêtre en violation.
 
 | Composant | CPU moyen | CPU max | Mémoire max (RSS) | CPU-s / 1000 événements |
 |---|---|---|---|---|
-| broker | 5.2 % | 7.0 % | 40 Mo | 0.57 |
-| cloud | 7.8 % | 11.0 % | 55 Mo | 0.87 |
-| edge | 11.2 % | 15.0 % | 43 Mo | 1.25 |
-| wan | 13.3 % | 17.0 % | 47 Mo | 1.48 |
+| broker | 15.5 % | 23.7 % | 50 Mo | 1.89 |
+| cloud | 5.9 % | 10.7 % | 67 Mo | 0.71 |
+| edge | 14.6 % | 26.1 % | 50 Mo | 1.79 |
+| wan | 39.5 % | 59.7 % | 53 Mo | 4.78 |
+
+## Énergie et efficacité réseau
+
+Énergie **estimée** = CPU-s du composant × puissance dynamique par cœur actif (hypothèses dans `slo/slo.yaml`, section `energy`). L'émulateur WAN et le générateur de charge sont exclus : ce ne sont pas des composants du système.
+
+| Nœud | Composants | CPU-s | W / cœur | Énergie | J / 1000 événements |
+|---|---|---|---|---|---|
+| edge | broker, edge | 33.1 | 0.9 | 29.8 J | 3.31 |
+| cloud | cloud | 6.4 | 2.76 | 17.7 J | 1.96 |
+| **Total** | | | | **47.5 J** | **5.27** |
+
+| Réseau WAN (montant) | Valeur |
+|---|---|
+| Charge utile avant compression | 3.13 Mo |
+| Charge utile envoyée | 0.75 Mo (compression × 4.2) |
+| Requêtes | 1512 (6.0 événements / requête) |
+| Octets WAN / événement | 134 o |
+| Référence naïve (1 requête par événement, sans compression) | 648 o |
+| **Volume WAN évité** | **79.3 %** |
+| Octets comptés par l'émulateur WAN (renvois compris) | 0.75 Mo |
+
+Surcoût par requête modélisé : 300 o (en-têtes HTTP et TCP/IP).
 
 ## Définitions
 

@@ -1,8 +1,8 @@
-2026-11-28 08:47:28,944 [edge] INFO passerelle edge-01 : MQTT 127.0.0.1:1883 -> http://127.0.0.1:8080 (file /home/claude/edgeslo/reports/edge_restart/data/edge, capacitÃ© 200000)
-2026-11-28 08:47:28,948 [edge] INFO connectÃ© au broker MQTT (Success)
-2026-11-28 08:47:32,113 [edge] INFO Cloud joignable Ã  nouveau, reprise de l'envoi
-2026-11-28 08:48:12,227 [edge] WARNING redÃ©marrage : Edge arrÃªtÃ©e pendant 10.3 s
-2026-11-28 08:48:12,227 [edge] INFO passerelle edge-01 : MQTT 127.0.0.1:1883 -> http://127.0.0.1:8080 (file /home/claude/edgeslo/reports/edge_restart/data/edge, capacitÃ© 200000)
-2026-11-28 08:48:12,233 [edge] INFO connectÃ© au broker MQTT (Success)
-2026-11-28 08:48:12,240 [edge] INFO Cloud joignable Ã  nouveau, reprise de l'envoi
-2026-11-28 08:49:09,187 [edge] WARNING dÃ©connectÃ© du broker MQTT (Unspecified error)
+2026-12-02 12:36:01,226 [edge] INFO passerelle edge-01 : MQTT 127.0.0.1:1883 -> http://127.0.0.1:8080 (file C:\Users\DELL\Documents\EdgeSLO\edgeslo\reports\edge_restart\data\edge, capacité 200000)
+2026-12-02 12:36:01,242 [edge] INFO connecté au broker MQTT (Success)
+2026-12-02 12:36:07,224 [edge] INFO Cloud joignable à nouveau, reprise de l'envoi
+2026-12-02 12:36:48,632 [edge] WARNING redémarrage : Edge arrêtée pendant 13.2 s
+2026-12-02 12:36:48,634 [edge] INFO passerelle edge-01 : MQTT 127.0.0.1:1883 -> http://127.0.0.1:8080 (file C:\Users\DELL\Documents\EdgeSLO\edgeslo\reports\edge_restart\data\edge, capacité 200000)
+2026-12-02 12:36:48,656 [edge] INFO connecté au broker MQTT (Success)
+2026-12-02 12:36:48,705 [edge] INFO Cloud joignable à nouveau, reprise de l'envoi
+2026-12-02 12:37:49,472 [edge] WARNING déconnecté du broker MQTT (Unspecified error)

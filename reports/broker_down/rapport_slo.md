@@ -13,12 +13,12 @@ Fenêtre d'évaluation : 5 s.
 | Indicateur | Valeur | Objectif |
 |---|---|---|
 | Événements envoyés | 9000 | |
-| Reçus par le Cloud | 9000 | |
-| Part visible sous 2 s | 79.38 % | ≥ 99 % |
-| Pertes | 0.000 % (0) | < 0.1 % |
-| p50 | 14 ms (IC95 14 ms – 14 ms) | |
-| p95 | 15.07 s (IC95 14.68 s – 15.47 s) | |
-| p99 | 18.40 s (IC95 18.25 s – 18.58 s) | < 2 s |
+| Reçus par le Cloud | 8941 | |
+| Part visible sous 2 s | 78.58 % | ≥ 99 % |
+| Pertes | 0.656 % (59) | < 0.1 % |
+| p50 | 72 ms (IC95 71 ms – 73 ms) | |
+| p95 | 14.43 s (IC95 14.04 s – 14.73 s) | |
+| p99 | 17.52 s (IC95 17.21 s – 17.70 s) | < 2 s |
 | Fenêtres en violation | 5 / 18 | 0 |
 
 ## Décomposition par segment (événements reçus)
@@ -26,10 +26,10 @@ Fenêtre d'évaluation : 5 s.
 | Segment | p50 | p95 | p99 | Part moyenne |
 |---|---|---|---|---|
 | Capteur | 2 ms | 3 ms | 3 ms | 0.1 % |
-| Réseau local / broker MQTT | 1 ms | 14.73 s | 18.33 s | 93.4 % |
-| Passerelle Edge | 6 ms | 881 ms | 1.05 s | 5.7 % |
-| WAN | 5 ms | 60 ms | 67 ms | 0.8 % |
-| Cloud | 0 ms | 1 ms | 2 ms | 0.0 % |
+| Réseau local / broker MQTT | 2 ms | 14.33 s | 17.43 s | 96.6 % |
+| Passerelle Edge | 36 ms | 104 ms | 132 ms | 1.9 % |
+| WAN | 27 ms | 44 ms | 53 ms | 1.4 % |
+| Cloud | 1 ms | 5 ms | 6 ms | 0.1 % |
 
 ![latence](latence_timeline.png)
 
@@ -39,7 +39,7 @@ Fenêtre d'évaluation : 5 s.
 
 | Début (s) | Fin (s) | Type | Paramètres |
 |---|---|---|---|
-| 29.9 | 44.9 | broker_down | {} |
+| 28.9 | 43.9 | broker_down | {} |
 
 ## Incidents (violations du SLO)
 
@@ -48,22 +48,44 @@ Fenêtre d'évaluation : 5 s.
 | | |
 |---|---|
 | Fenêtre de violation | 25 s → 50 s (25 s) |
-| **Composant responsable** | **Réseau local / broker MQTT** — +7.47 s de latence moyenne sur ce segment par rapport au régime nominal |
-| p50 / p95 / p99 | 7.61 s / 18.05 s / 18.95 s (max 19.19 s) |
+| **Composant responsable** | **Réseau local / broker MQTT** — +7.77 s de latence moyenne sur ce segment par rapport au régime nominal |
+| p50 / p95 / p99 | 7.66 s / 17.14 s / 18.56 s (max 19.19 s) |
 | Perturbation associée | broker_down |
-| MTTD | 2.12 s |
-| MTTR | 27.12 s (dont 12.12 s après la fin de la panne) |
-| Impact utilisateur | 1856 événements en retard, 0 perdus sur 2500 ; 100 % des capteurs touchés ; donnée la plus ancienne affichée avec 19.19 s de retard |
+| MTTD | 3.10 s |
+| MTTR | 28.10 s (dont 13.09 s après la fin de la panne) |
+| Impact utilisateur | 1869 événements en retard, 59 perdus sur 2500 ; 100 % des capteurs touchés ; donnée la plus ancienne affichée avec 19.19 s de retard |
 | Correction proposée | Superviser le broker MQTT (redémarrage auto, healthcheck), le doubler (bridge MQTT) et garder la file côté capteur (QoS 1). |
 
 ## Ressources consommées
 
 | Composant | CPU moyen | CPU max | Mémoire max (RSS) | CPU-s / 1000 événements |
 |---|---|---|---|---|
-| broker | 5.0 % | 32.0 % | 43 Mo | 0.29 |
-| cloud | 5.4 % | 9.0 % | 55 Mo | 0.60 |
-| edge | 8.5 % | 21.0 % | 44 Mo | 0.95 |
-| wan | 8.9 % | 15.0 % | 47 Mo | 1.00 |
+| broker | 22.1 % | 75.5 % | 53 Mo | 2.47 |
+| cloud | 5.2 % | 14.3 % | 61 Mo | 0.65 |
+| edge | 15.2 % | 43.8 % | 51 Mo | 1.85 |
+| wan | 32.5 % | 58.4 % | 53 Mo | 3.88 |
+
+## Énergie et efficacité réseau
+
+Énergie **estimée** = CPU-s du composant × puissance dynamique par cœur actif (hypothèses dans `slo/slo.yaml`, section `energy`). L'émulateur WAN et le générateur de charge sont exclus : ce ne sont pas des composants du système.
+
+| Nœud | Composants | CPU-s | W / cœur | Énergie | J / 1000 événements |
+|---|---|---|---|---|---|
+| edge | broker, edge | 38.7 | 0.9 | 34.8 J | 3.89 |
+| cloud | cloud | 5.8 | 2.76 | 16.0 J | 1.78 |
+| **Total** | | | | **50.8 J** | **5.68** |
+
+| Réseau WAN (montant) | Valeur |
+|---|---|
+| Charge utile avant compression | 3.10 Mo |
+| Charge utile envoyée | 0.69 Mo (compression × 4.5) |
+| Requêtes | 1215 (7.4 événements / requête) |
+| Octets WAN / événement | 118 o |
+| Référence naïve (1 requête par événement, sans compression) | 647 o |
+| **Volume WAN évité** | **81.8 %** |
+| Octets comptés par l'émulateur WAN (renvois compris) | 0.69 Mo |
+
+Surcoût par requête modélisé : 300 o (en-têtes HTTP et TCP/IP).
 
 ## Définitions
 

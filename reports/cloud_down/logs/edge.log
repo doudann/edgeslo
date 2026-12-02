@@ -1,6 +1,6 @@
-2026-11-28 15:41:18,037 [edge] INFO passerelle edge-01 : MQTT 127.0.0.1:1883 -> http://127.0.0.1:8080 (file /home/claude/edgeslo/reports/cloud_down/data/edge, capacitÃ© 200000)
-2026-11-28 15:41:18,043 [edge] INFO connectÃ© au broker MQTT (Success)
-2026-11-28 15:41:21,221 [edge] INFO Cloud joignable Ã  nouveau, reprise de l'envoi
-2026-11-28 15:41:51,117 [edge] WARNING Ã©chec d'envoi (cloud : 502) -> mise en file locale
-2026-11-28 15:42:23,401 [edge] INFO Cloud joignable Ã  nouveau, reprise de l'envoi
-2026-11-28 15:42:59,285 [edge] WARNING dÃ©connectÃ© du broker MQTT (Unspecified error)
+2026-12-02 12:28:30,504 [edge] INFO passerelle edge-01 : MQTT 127.0.0.1:1883 -> http://127.0.0.1:8080 (file C:\Users\DELL\Documents\EdgeSLO\edgeslo\reports\cloud_down\data\edge, capacité 200000)
+2026-12-02 12:28:30,523 [edge] INFO connecté au broker MQTT (Success)
+2026-12-02 12:28:35,333 [edge] INFO Cloud joignable à nouveau, reprise de l'envoi
+2026-12-02 12:29:06,342 [edge] WARNING échec d'envoi (cloud : 502) -> mise en file locale
+2026-12-02 12:29:39,734 [edge] INFO Cloud joignable à nouveau, reprise de l'envoi
+2026-12-02 12:30:19,129 [edge] WARNING déconnecté du broker MQTT (Unspecified error)

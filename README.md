@@ -38,7 +38,7 @@ MTTD/MTTR, impact utilisateur, correction proposée).
 
 ```bash
 pip install -r requirements.txt
-pytest -q                                              # 13 tests
+pytest -q                                              # 16 tests
 python experiments/run_local.py --scenario nominal     # ~2 min
 python experiments/run_local.py --all                  # les 7 scénarios, ~15 min
 ```
@@ -122,6 +122,7 @@ backlog Edge qui monte) ; 4) retour à la normale, file vidée sans perte ;
 | Scénario | Perturbation | Ce qu'on démontre |
 |---|---|---|
 | `nominal` | aucune | marge du SLO en régime normal |
+| `nominal_sans_compression` | aucune, lots Edge non compressés | référence pour l'efficacité réseau et l'énergie |
 | `wan_degrade` | +100 ms, 1 % de pertes | dégradation absorbée |
 | `wan_cut` | coupure WAN 30 s | mode déconnecté, file locale, reprise sans perte |
 | `cloud_down` | Cloud arrêté 30 s | attribution au Cloud, reprise |
@@ -138,7 +139,35 @@ backlog Edge qui monte) ; 4) retour à la normale, file vidée sans perte ;
 - Moindre privilège : conteneurs non root, système de fichiers en lecture seule,
   `cap_drop: ALL`, `no-new-privileges` ; pare-feu AWS limité à l'IP admin sauf le dashboard.
 - Données sensibles : la position GPS précise est réduite à une zone d'environ 1 km sur l'Edge, avant le WAN.
-- Images vérifiées : la CI construit l'image multi-architecture (amd64/arm64) ; à ajouter
-  pour la production : SBOM + signature (`syft`, `cosign`).
+- Images vérifiées : à chaque push sur `main`, la CI construit l'image multi-architecture
+  (amd64/arm64), produit son SBOM (Syft, SPDX), la scanne (Grype : échec si faille critique
+  corrigeable), la publie sur `ghcr.io/doudann/edgeslo` et la **signe avec cosign** (sans clé,
+  identité OIDC du workflow) avec le SBOM en attestation. Avec `edgeslo_image_source: registry`
+  (`deploy/ansible/group_vars/all/vars.yml`), Ansible **vérifie la signature avant de lancer
+  l'image** et s'arrête si elle ne vient pas du workflow `ci.yml` de la branche `main`.
+  Le paquet GHCR doit être rendu public (GitHub → Packages → edgeslo → Package settings).
+
+Vérifier une image à la main :
+```bash
+cosign verify ghcr.io/doudann/edgeslo:main \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity https://github.com/doudann/edgeslo/.github/workflows/ci.yml@refs/heads/main
+```
+
+## Énergie et efficacité réseau
+
+- **Réseau** : la passerelle envoie des lots (jusqu'à 100 événements) compressés en gzip ;
+  la signature HMAC couvre les octets réellement transmis. Le Cloud décompresse avec une
+  taille maximale (protection contre les « bombes » gzip). Chaque rapport donne les octets
+  WAN par événement, le taux de compression et le **volume WAN évité** par rapport à une
+  référence naïve (une requête par événement, sans compression). Le scénario
+  `nominal_sans_compression` mesure l'effet de la compression seule.
+- **Énergie** : estimée à partir du CPU réellement consommé par chaque composant
+  (CPU-s × puissance dynamique par cœur : 0,9 W Edge type Raspberry Pi 4, 2,76 W par vCPU AWS
+  selon Cloud Carbon Footprint ; hypothèses dans `slo/slo.yaml`). Résultat en **joules par
+  1000 événements livrés**, par nœud. Sous Linux avec Intel RAPL lisible, l'orchestrateur
+  ajoute une mesure réelle du package CPU (borne haute).
+- **Grafana** : puissance estimée, J / 1000 événements, octets WAN par événement et taux de
+  compression en temps réel.
 
 Détails : `docs/architecture.md`.

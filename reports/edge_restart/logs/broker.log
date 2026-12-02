@@ -1,44 +1,46 @@
-[2026-11-28 08:47:28,052] :: INFO - Loading plugins from config
-[2026-11-28 08:47:28,057] :: INFO - Listener 'default' bind to 0.0.0.0:1883 (max_connections=0)
-[2026-11-28 08:47:28,057] :: INFO - Starting session expiration monitor.
-[2026-11-28 08:47:28,085] :: INFO - Listener 'default': Connection acquired; 1/∞ connections in use
-[2026-11-28 08:47:28,085] :: INFO - Connection from 127.0.0.1:42748 on listener 'default'
-[2026-11-28 08:47:28,085] :: ERROR - No data from (client @=127.0.0.1:42748) : No data to decode MQTT packet fixed header
-[2026-11-28 08:47:28,085] :: WARNING - Failed to initialize client session > No data to decode MQTT packet fixed header
-[2026-11-28 08:47:28,085] :: INFO - Listener 'default': Connection released; 0/∞ connections in use
-[2026-11-28 08:47:28,947] :: INFO - Listener 'default': Connection acquired; 1/∞ connections in use
-[2026-11-28 08:47:28,947] :: INFO - Connection from 127.0.0.1:38057 on listener 'default'
-[2026-11-28 08:47:30,572] :: INFO - Listener 'default': Connection acquired; 2/∞ connections in use
-[2026-11-28 08:47:30,573] :: INFO - Connection from 127.0.0.1:44963 on listener 'default'
-[2026-11-28 08:47:30,573] :: INFO - Listener 'default': Connection acquired; 3/∞ connections in use
-[2026-11-28 08:47:30,573] :: INFO - Connection from 127.0.0.1:39103 on listener 'default'
-[2026-11-28 08:47:30,573] :: INFO - Listener 'default': Connection acquired; 4/∞ connections in use
-[2026-11-28 08:47:30,573] :: INFO - Connection from 127.0.0.1:46293 on listener 'default'
-[2026-11-28 08:47:30,575] :: INFO - Listener 'default': Connection acquired; 5/∞ connections in use
-[2026-11-28 08:47:30,575] :: INFO - Connection from 127.0.0.1:54317 on listener 'default'
-[2026-11-28 08:47:30,576] :: INFO - Listener 'default': Connection acquired; 6/∞ connections in use
-[2026-11-28 08:47:30,576] :: INFO - Connection from 127.0.0.1:50405 on listener 'default'
-[2026-11-28 08:47:30,578] :: INFO - Listener 'default': Connection acquired; 7/∞ connections in use
-[2026-11-28 08:47:30,578] :: INFO - Connection from 127.0.0.1:60477 on listener 'default'
-[2026-11-28 08:47:30,578] :: INFO - Listener 'default': Connection acquired; 8/∞ connections in use
-[2026-11-28 08:47:30,578] :: INFO - Connection from 127.0.0.1:33159 on listener 'default'
-[2026-11-28 08:47:30,580] :: INFO - Listener 'default': Connection acquired; 9/∞ connections in use
-[2026-11-28 08:47:30,580] :: INFO - Connection from 127.0.0.1:56925 on listener 'default'
-[2026-11-28 08:47:30,581] :: INFO - Listener 'default': Connection acquired; 10/∞ connections in use
-[2026-11-28 08:47:30,581] :: INFO - Connection from 127.0.0.1:36301 on listener 'default'
-[2026-11-28 08:47:30,584] :: INFO - Listener 'default': Connection acquired; 11/∞ connections in use
-[2026-11-28 08:47:30,584] :: INFO - Connection from 127.0.0.1:38201 on listener 'default'
-[2026-11-28 08:48:02,005] :: INFO - Listener 'default': Connection released; 10/∞ connections in use
-[2026-11-28 08:48:02,009] :: INFO - Task has been cancelled: <Task cancelled name='Task-15073' coro=<ProtocolHandler.mqtt_publish() done, defined at /usr/local/lib/python3.13/site-packages/amqtt/mqtt/protocol/handler.py:244>>
-[2026-11-28 08:48:12,232] :: INFO - Listener 'default': Connection acquired; 11/∞ connections in use
-[2026-11-28 08:48:12,232] :: INFO - Connection from 127.0.0.1:40633 on listener 'default'
-[2026-11-28 08:49:03,057] :: INFO - Listener 'default': Connection released; 10/∞ connections in use
-[2026-11-28 08:49:03,994] :: INFO - Listener 'default': Connection released; 9/∞ connections in use
-[2026-11-28 08:49:04,046] :: INFO - Listener 'default': Connection released; 8/∞ connections in use
-[2026-11-28 08:49:04,057] :: INFO - Listener 'default': Connection released; 7/∞ connections in use
-[2026-11-28 08:49:04,067] :: INFO - Listener 'default': Connection released; 6/∞ connections in use
-[2026-11-28 08:49:05,039] :: INFO - Listener 'default': Connection released; 5/∞ connections in use
-[2026-11-28 08:49:05,921] :: INFO - Listener 'default': Connection released; 4/∞ connections in use
-[2026-11-28 08:49:05,939] :: INFO - Listener 'default': Connection released; 3/∞ connections in use
-[2026-11-28 08:49:05,966] :: INFO - Listener 'default': Connection released; 2/∞ connections in use
-[2026-11-28 08:49:06,040] :: INFO - Listener 'default': Connection released; 1/∞ connections in use
+[2026-12-02 12:35:49,868] :: INFO - Loading plugins from config
+[2026-12-02 12:35:50,104] :: INFO - Listener 'default' bind to 0.0.0.0:1883 (max_connections=0)
+[2026-12-02 12:35:50,104] :: INFO - Starting session expiration monitor.
+[2026-12-02 12:35:50,503] :: INFO - Listener 'default': Connection acquired; 1/\u221e connections in use
+[2026-12-02 12:35:50,503] :: INFO - Connection from 127.0.0.1:63843 on listener 'default'
+[2026-12-02 12:35:50,503] :: ERROR - No data from (client @=127.0.0.1:63843) : No data to decode MQTT packet fixed header
+[2026-12-02 12:35:50,503] :: WARNING - Failed to initialize client session > No data to decode MQTT packet fixed header
+[2026-12-02 12:35:50,504] :: INFO - Listener 'default': Connection released; 0/\u221e connections in use
+[2026-12-02 12:36:01,240] :: INFO - Listener 'default': Connection acquired; 1/\u221e connections in use
+[2026-12-02 12:36:01,240] :: INFO - Connection from 127.0.0.1:63859 on listener 'default'
+[2026-12-02 12:36:05,538] :: INFO - Listener 'default': Connection acquired; 2/\u221e connections in use
+[2026-12-02 12:36:05,538] :: INFO - Connection from 127.0.0.1:63882 on listener 'default'
+[2026-12-02 12:36:05,539] :: INFO - Listener 'default': Connection acquired; 3/\u221e connections in use
+[2026-12-02 12:36:05,539] :: INFO - Connection from 127.0.0.1:63883 on listener 'default'
+[2026-12-02 12:36:05,541] :: INFO - Listener 'default': Connection acquired; 4/\u221e connections in use
+[2026-12-02 12:36:05,541] :: INFO - Connection from 127.0.0.1:63884 on listener 'default'
+[2026-12-02 12:36:05,543] :: INFO - Listener 'default': Connection acquired; 5/\u221e connections in use
+[2026-12-02 12:36:05,543] :: INFO - Connection from 127.0.0.1:63885 on listener 'default'
+[2026-12-02 12:36:05,545] :: INFO - Listener 'default': Connection acquired; 6/\u221e connections in use
+[2026-12-02 12:36:05,545] :: INFO - Connection from 127.0.0.1:63889 on listener 'default'
+[2026-12-02 12:36:05,547] :: INFO - Listener 'default': Connection acquired; 7/\u221e connections in use
+[2026-12-02 12:36:05,547] :: INFO - Connection from 127.0.0.1:63888 on listener 'default'
+[2026-12-02 12:36:05,549] :: INFO - Listener 'default': Connection acquired; 8/\u221e connections in use
+[2026-12-02 12:36:05,549] :: INFO - Connection from 127.0.0.1:63886 on listener 'default'
+[2026-12-02 12:36:05,551] :: INFO - Listener 'default': Connection acquired; 9/\u221e connections in use
+[2026-12-02 12:36:05,551] :: INFO - Connection from 127.0.0.1:63890 on listener 'default'
+[2026-12-02 12:36:05,553] :: INFO - Listener 'default': Connection acquired; 10/\u221e connections in use
+[2026-12-02 12:36:05,553] :: INFO - Connection from 127.0.0.1:63887 on listener 'default'
+[2026-12-02 12:36:05,554] :: INFO - Listener 'default': Connection acquired; 11/\u221e connections in use
+[2026-12-02 12:36:05,555] :: INFO - Connection from 127.0.0.1:63891 on listener 'default'
+[2026-12-02 12:36:35,773] :: INFO - Listener 'default': Connection released; 10/\u221e connections in use
+[2026-12-02 12:36:35,782] :: INFO - Task has been cancelled: <Task cancelled name='Task-14490' coro=<ProtocolHandler.mqtt_publish() done, defined at C:\Users\DELL\AppData\Local\Temp\claude\0e53b9af58756715\10758d1b-b24f-4c93-8c9f-7dbc33dc7b3f\scratchpad\v\Lib\site-packages\amqtt\mqtt\protocol\handler.py:244>>
+[2026-12-02 12:36:35,783] :: INFO - Task has been cancelled: <Task cancelled name='Task-14495' coro=<ProtocolHandler.mqtt_publish() done, defined at C:\Users\DELL\AppData\Local\Temp\claude\0e53b9af58756715\10758d1b-b24f-4c93-8c9f-7dbc33dc7b3f\scratchpad\v\Lib\site-packages\amqtt\mqtt\protocol\handler.py:244>>
+[2026-12-02 12:36:35,783] :: INFO - Task has been cancelled: <Task cancelled name='Task-14498' coro=<ProtocolHandler.mqtt_publish() done, defined at C:\Users\DELL\AppData\Local\Temp\claude\0e53b9af58756715\10758d1b-b24f-4c93-8c9f-7dbc33dc7b3f\scratchpad\v\Lib\site-packages\amqtt\mqtt\protocol\handler.py:244>>
+[2026-12-02 12:36:48,653] :: INFO - Listener 'default': Connection acquired; 11/\u221e connections in use
+[2026-12-02 12:36:48,654] :: INFO - Connection from 127.0.0.1:63929 on listener 'default'
+[2026-12-02 12:37:37,980] :: INFO - Listener 'default': Connection released; 10/\u221e connections in use
+[2026-12-02 12:37:38,965] :: INFO - Listener 'default': Connection released; 9/\u221e connections in use
+[2026-12-02 12:37:39,042] :: INFO - Listener 'default': Connection released; 8/\u221e connections in use
+[2026-12-02 12:37:39,799] :: INFO - Listener 'default': Connection released; 7/\u221e connections in use
+[2026-12-02 12:37:40,050] :: INFO - Listener 'default': Connection released; 6/\u221e connections in use
+[2026-12-02 12:37:41,065] :: INFO - Listener 'default': Connection released; 5/\u221e connections in use
+[2026-12-02 12:37:42,032] :: INFO - Listener 'default': Connection released; 4/\u221e connections in use
+[2026-12-02 12:37:43,033] :: INFO - Listener 'default': Connection released; 3/\u221e connections in use
+[2026-12-02 12:37:43,081] :: INFO - Listener 'default': Connection released; 2/\u221e connections in use
+[2026-12-02 12:37:44,051] :: INFO - Listener 'default': Connection released; 1/\u221e connections in use

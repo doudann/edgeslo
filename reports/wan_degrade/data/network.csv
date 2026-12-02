@@ -1,0 +1,7 @@
+counter,value
+edge_forwarded_total,9000.0
+"edge_wan_payload_bytes_total{stage=""raw""}",3123662.0
+"edge_wan_payload_bytes_total{stage=""sent""}",681504.0
+edge_wan_requests_total,1179.0
+"wan_bytes_total{direction=""down""}",34461.0
+"wan_bytes_total{direction=""up""}",681504.0
