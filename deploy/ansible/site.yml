@@ -32,12 +32,46 @@
           - "--exclude=deploy/terraform/.terraform"
           - "--exclude=*.tfstate*"
 
+    # Deux modes (variable edgeslo_image_source, group_vars/all/vars.yml) :
+    #  - build    : image construite sur le nœud (aucun registre nécessaire)
+    #  - registry : image publiée par la CI sur GHCR, dont la signature cosign
+    #               est vérifiée AVANT tout lancement (images vérifiées)
     # docker build direct : pas de dépendance au SDK Python Docker sur la machine
     - name: "Construction de l'image (architecture native du nœud : amd64 ou arm64)"
+      when: edgeslo_image_source == "build"
       ansible.builtin.command:
         cmd: docker build -t {{ edgeslo_image }} -f deploy/docker/Dockerfile .
         chdir: "{{ app_dir }}"
       changed_when: true
+
+    - name: Image signée depuis le registre
+      when: edgeslo_image_source == "registry"
+      block:
+        - name: Installation de cosign (binaire officiel, somme SHA-256 vérifiée)
+          ansible.builtin.get_url:
+            url: "https://github.com/sigstore/cosign/releases/download/{{ cosign_version }}/cosign-linux-{{ deb_arch }}"
+            checksum: "sha256:https://github.com/sigstore/cosign/releases/download/{{ cosign_version }}/cosign_checksums.txt"
+            dest: /usr/local/bin/cosign
+            mode: "0755"
+          vars:
+            deb_arch: "{{ {'x86_64': 'amd64', 'aarch64': 'arm64'}[ansible_architecture] }}"
+
+        - name: Vérification de la signature (identité = workflow CI de la branche main)
+          ansible.builtin.command:
+            argv: [cosign, verify, "{{ registry_image }}",
+                   --certificate-oidc-issuer, "https://token.actions.githubusercontent.com",
+                   --certificate-identity, "{{ cosign_identity }}"]
+          changed_when: false
+
+        - name: Téléchargement de l'image vérifiée
+          ansible.builtin.command:
+            cmd: docker pull {{ registry_image }}
+          changed_when: true
+
+        - name: Étiquette locale utilisée par docker compose
+          ansible.builtin.command:
+            cmd: docker tag {{ registry_image }} {{ edgeslo_image }}
+          changed_when: true
 
     - name: Fichier .env (secrets injectés depuis le vault, droits 0600)
       ansible.builtin.template:

@@ -18,21 +18,94 @@ jobs:
         if: always()
         with: {name: rapport-nominal, path: reports/nominal}
 
+  # Chaîne d'approvisionnement : image construite, inventoriée (SBOM), scannée,
+  # publiée sur GHCR et signée (cosign, sans clé : identité OIDC de ce workflow).
+  # Sur une pull request : construction + SBOM + scan, sans publication.
   image:
     runs-on: ubuntu-latest
     needs: tests
+    permissions:
+      contents: read
+      packages: write   # publier sur ghcr.io
+      id-token: write   # jeton OIDC pour la signature cosign sans clé
+    env:
+      PUBLISH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     steps:
       - uses: actions/checkout@v4
+      - name: Nom de l'image (minuscules, exigé par GHCR)
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
-      - name: Image multi-architecture (amd64 + arm64)
+
+      - name: Image locale amd64 pour l'inventaire et le scan
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/docker/Dockerfile
+          platforms: linux/amd64
+          load: true
+          tags: edgeslo:scan
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: SBOM (Syft, SPDX JSON)
+        uses: anchore/sbom-action@v0
+        with:
+          image: edgeslo:scan
+          format: spdx-json
+          output-file: sbom.spdx.json
+          upload-artifact: false
+      - uses: actions/upload-artifact@v4
+        with: {name: sbom, path: sbom.spdx.json}
+
+      - name: Scan de vulnérabilités (Grype) — échec si faille critique corrigeable
+        uses: anchore/scan-action@v6
+        with:
+          image: edgeslo:scan
+          severity-cutoff: critical
+          only-fixed: true
+          fail-build: true
+          output-format: table
+
+      - name: Connexion à GHCR
+        if: env.PUBLISH == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image multi-architecture (amd64 + arm64), publiée sur main
+        id: build
         uses: docker/build-push-action@v6
         with:
           context: .
           file: deploy/docker/Dockerfile
           platforms: linux/amd64,linux/arm64
-          push: false
-          tags: edgeslo:ci
+          push: ${{ env.PUBLISH == 'true' }}
+          tags: |
+            ${{ env.IMAGE }}:main
+            ${{ env.IMAGE }}:sha-${{ github.sha }}
+          cache-from: type=gha
+
+      - uses: sigstore/cosign-installer@v3
+        if: env.PUBLISH == 'true'
+      - name: Signature de l'image et attestation du SBOM (cosign, sans clé)
+        if: env.PUBLISH == 'true'
+        env:
+          REF: ${{ env.IMAGE }}@${{ steps.build.outputs.digest }}
+        run: |
+          cosign sign --yes "$REF"
+          cosign attest --yes --type spdxjson --predicate sbom.spdx.json "$REF"
+      - name: Vérification (ce que fait Ansible avant de déployer)
+        if: env.PUBLISH == 'true'
+        env:
+          REF: ${{ env.IMAGE }}@${{ steps.build.outputs.digest }}
+        run: |
+          cosign verify "$REF" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/ci.yml@refs/heads/main"
+
   iac:
     runs-on: ubuntu-latest
     steps:

@@ -1,5 +1,13 @@
 app_dir: /opt/edgeslo
 edgeslo_image: edgeslo:latest
+# build = image construite sur chaque nœud ; registry = image signée de la CI (GHCR),
+# signature cosign vérifiée avant le lancement. Le paquet GHCR doit être public
+# (ou faire « docker login ghcr.io » sur les nœuds).
+edgeslo_image_source: build
+github_repository: doudann/edgeslo
+registry_image: "ghcr.io/{{ github_repository }}:main"
+cosign_identity: "https://github.com/{{ github_repository }}/.github/workflows/ci.yml@refs/heads/main"
+cosign_version: v2.4.1
 node_id: edge-01
 wan_rate_kbps: 5000
 max_queue: 200000
