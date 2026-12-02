@@ -85,6 +85,7 @@ class Stack:
                     "WAN_UPSTREAM": f"http://127.0.0.1:{PORTS['cloud']}",
                     "WAN_RATE_KBPS": str(wan_rate_kbps),
                     "MQTT_HOST": "127.0.0.1", "PYTHONUNBUFFERED": "1",
+                    "PYTHONUTF8": "1",  # journaux en UTF-8 aussi sous Windows
                     **{k: str(v) for k, v in (extra_env or {}).items()}}
         self.cmds = {
             "broker": ["amqtt", "-c", str(ROOT / "deploy/mqtt/amqtt.yaml")],
@@ -102,7 +103,7 @@ class Stack:
 
     # ---- processus ----
     def start(self, name: str) -> None:
-        log = open(self.logs / f"{name}.log", "a")
+        log = open(self.logs / f"{name}.log", "a", encoding="utf-8")
         self.procs[name] = subprocess.Popen(self.cmds[name], env=self.env, stdout=log,
                                             stderr=subprocess.STDOUT, cwd=ROOT)
 
@@ -259,7 +260,7 @@ class Stack:
             [sys.executable, "-m", "edgeslo.load_generator", "--broker", f"127.0.0.1:{PORTS['mqtt']}",
              "--clients", str(cfg["clients"]), "--rate", str(cfg["rate"]),
              "--duration", str(cfg["duration"]), "--out", str(sent_csv)],
-            env=self.env, cwd=ROOT, stdout=open(self.logs / "load.log", "w"),
+            env=self.env, cwd=ROOT, stdout=open(self.logs / "load.log", "w", encoding="utf-8"),
             stderr=subprocess.STDOUT)
 
     def export_events(self) -> str:
@@ -329,24 +330,24 @@ def run_scenario(name: str, sc: dict, defaults: dict, out_root: Path, duration=N
                 break
             time.sleep(1)
         time.sleep(3)
-        with open(run_dir / "data" / "faults.csv", "w", newline="") as fh:
+        with open(run_dir / "data" / "faults.csv", "w", newline="", encoding="utf-8") as fh:
             w = csv.writer(fh)
             w.writerow(["t_start", "t_end", "type", "params"])
             w.writerows(faults_log)
-        (run_dir / "data" / "events.csv").write_text(stack.export_events())
+        (run_dir / "data" / "events.csv").write_text(stack.export_events(), encoding="utf-8")
         stack.collect()
-        with open(run_dir / "data" / "resources.csv", "w", newline="") as fh:
+        with open(run_dir / "data" / "resources.csv", "w", newline="", encoding="utf-8") as fh:
             w = csv.writer(fh)
             w.writerow(["t", "component", "cpu_pct", "cpu_s", "rss_mb"])
             w.writerows(stack.resources)
         if hasattr(stack, "sample_network"):
             stack.sample_network()  # dernier relevé, file Edge vidée
-            with open(run_dir / "data" / "network.csv", "w", newline="") as fh:
+            with open(run_dir / "data" / "network.csv", "w", newline="", encoding="utf-8") as fh:
                 w = csv.writer(fh)
                 w.writerow(["counter", "value"])
                 w.writerows(sorted(stack.net_total.items()))
             if stack._rapl_last is not None:  # noqa: SLF001
-                with open(run_dir / "data" / "energy_measured.csv", "w", newline="") as fh:
+                with open(run_dir / "data" / "energy_measured.csv", "w", newline="", encoding="utf-8") as fh:
                     w = csv.writer(fh)
                     w.writerow(["source", "joules", "note"])
                     w.writerow(["rapl_package", stack.rapl_uj / 1e6,
@@ -387,14 +388,15 @@ def main():
         results[n] = run_scenario(n, conf["scenarios"][n], conf["defaults"],
                                   Path(args.out), args.duration)
     summary_path = Path(args.out) / "summary.json"
-    old = json.loads(summary_path.read_text()) if summary_path.exists() else {}
+    old = json.loads(summary_path.read_text(encoding="utf-8")) if summary_path.exists() else {}
     old.update({n: {k: s[k] for k in ("respected", "good_pct", "loss_pct", "p50", "p95", "p99",
                                        "sent", "received", "lost")} |
                 {"incidents": [{k: i[k] for k in ("responsible_label", "detail", "mttd_s",
                                                   "mttr_s", "duration_s", "late", "lost")}
                                for i in s["incidents"]]}
                 for n, s in results.items()})
-    summary_path.write_text(json.dumps(old, indent=2, ensure_ascii=False, default=float))
+    summary_path.write_text(json.dumps(old, indent=2, ensure_ascii=False, default=float),
+                            encoding="utf-8")
 
 
 if __name__ == "__main__":

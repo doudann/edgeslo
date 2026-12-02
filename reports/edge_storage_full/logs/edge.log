@@ -1,10 +1,10 @@
-2026-12-02 12:32:38,679 [edge] INFO passerelle edge-01 : MQTT 127.0.0.1:1883 -> http://127.0.0.1:8080 (file C:\Users\DELL\Documents\EdgeSLO\edgeslo\reports\edge_storage_full\data\edge, capacitÈ 200000)
-2026-12-02 12:32:38,696 [edge] INFO connectÈ au broker MQTT (Success)
-2026-12-02 12:32:43,415 [edge] INFO Cloud joignable ‡ nouveau, reprise de l'envoi
-2026-12-02 12:33:07,978 [edge] WARNING capacitÈ de la file Edge fixÈe ‡ 1000
-2026-12-02 12:33:15,717 [edge] WARNING Èchec d'envoi (wan : ReadTimeout) -> mise en file locale
-2026-12-02 12:33:46,078 [edge] INFO Cloud joignable ‡ nouveau, reprise de l'envoi
-2026-12-02 12:33:52,997 [edge] WARNING capacitÈ de la file Edge fixÈe ‡ 200000
-2026-12-02 12:35:19,665 [edge] WARNING dÈconnectÈ du broker MQTT (Unspecified error)
-2026-12-02 12:35:24,189 [edge] INFO connectÈ au broker MQTT (Success)
-2026-12-02 12:35:43,792 [edge] WARNING dÈconnectÈ du broker MQTT (Unspecified error)
+2026-12-02 12:32:38,679 [edge] INFO passerelle edge-01 : MQTT 127.0.0.1:1883 -> http://127.0.0.1:8080 (file C:\Users\DELL\Documents\EdgeSLO\edgeslo\reports\edge_storage_full\data\edge, capacit√© 200000)
+2026-12-02 12:32:38,696 [edge] INFO connect√© au broker MQTT (Success)
+2026-12-02 12:32:43,415 [edge] INFO Cloud joignable √† nouveau, reprise de l'envoi
+2026-12-02 12:33:07,978 [edge] WARNING capacit√© de la file Edge fix√©e √† 1000
+2026-12-02 12:33:15,717 [edge] WARNING √©chec d'envoi (wan : ReadTimeout) -> mise en file locale
+2026-12-02 12:33:46,078 [edge] INFO Cloud joignable √† nouveau, reprise de l'envoi
+2026-12-02 12:33:52,997 [edge] WARNING capacit√© de la file Edge fix√©e √† 200000
+2026-12-02 12:35:19,665 [edge] WARNING d√©connect√© du broker MQTT (Unspecified error)
+2026-12-02 12:35:24,189 [edge] INFO connect√© au broker MQTT (Success)
+2026-12-02 12:35:43,792 [edge] WARNING d√©connect√© du broker MQTT (Unspecified error)

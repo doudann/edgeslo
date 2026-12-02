@@ -119,12 +119,12 @@ class Outbox:
         M_CAP.set(max_queue)
         self.drops_path = os.path.join(os.path.dirname(path), "edge_drops.csv")
         if not os.path.exists(self.drops_path):
-            with open(self.drops_path, "w", newline="") as f:
+            with open(self.drops_path, "w", newline="", encoding="utf-8") as f:
                 csv.writer(f).writerow(["event_id", "t", "reason"])
 
     def _log_drop(self, event_id: str, reason: str) -> None:
         M_DROP.labels(reason).inc()
-        with open(self.drops_path, "a", newline="") as f:
+        with open(self.drops_path, "a", newline="", encoding="utf-8") as f:
             csv.writer(f).writerow([event_id, f"{now():.6f}", reason])
 
     def push(self, event: dict, priority: int) -> bool:
@@ -246,7 +246,7 @@ class Gateway:
                         self.downtime[1] - self.downtime[0])
             path = os.path.join(DATA_DIR, "edge_downtime.csv")
             new = not os.path.exists(path)
-            with open(path, "a", newline="") as f:
+            with open(path, "a", newline="", encoding="utf-8") as f:
                 w = csv.writer(f)
                 if new:
                     w.writerow(["t_start", "t_end"])

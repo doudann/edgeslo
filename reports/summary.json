@@ -36,7 +36,7 @@
     "incidents": [
       {
         "responsible_label": "WAN",
-        "detail": "+12.36 s de latence moyenne sur ce segment par rapport au régime nominal",
+        "detail": "+12.36 s de latence moyenne sur ce segment par rapport au rÃ©gime nominal",
         "mttd_s": 3.236386299133301,
         "mttr_s": 48.2363862991333,
         "duration_s": 45.0,
@@ -58,7 +58,7 @@
     "incidents": [
       {
         "responsible_label": "Cloud",
-        "detail": "+13.27 s de latence moyenne sur ce segment par rapport au régime nominal",
+        "detail": "+13.27 s de latence moyenne sur ce segment par rapport au rÃ©gime nominal",
         "mttd_s": 3.1379446983337402,
         "mttr_s": 48.13794469833374,
         "duration_s": 45.0,
@@ -79,8 +79,8 @@
     "lost": 59,
     "incidents": [
       {
-        "responsible_label": "Réseau local / broker MQTT",
-        "detail": "+7.77 s de latence moyenne sur ce segment par rapport au régime nominal",
+        "responsible_label": "RÃ©seau local / broker MQTT",
+        "detail": "+7.77 s de latence moyenne sur ce segment par rapport au rÃ©gime nominal",
         "mttd_s": 3.1025896072387695,
         "mttr_s": 28.10258960723877,
         "duration_s": 25.0,
@@ -102,7 +102,7 @@
     "incidents": [
       {
         "responsible_label": "Passerelle Edge",
-        "detail": "stockage Edge saturé : 2339 événements évincés de la file",
+        "detail": "stockage Edge saturÃ© : 2339 Ã©vÃ©nements Ã©vincÃ©s de la file",
         "mttd_s": 2.995863676071167,
         "mttr_s": 42.99586367607117,
         "duration_s": 40.0,
@@ -124,7 +124,7 @@
     "incidents": [
       {
         "responsible_label": "Passerelle Edge",
-        "detail": "passerelle Edge arrêtée : 1289 événements publiés pendant l'arrêt n'ont pas été conservés par le broker",
+        "detail": "passerelle Edge arrÃªtÃ©e : 1289 Ã©vÃ©nements publiÃ©s pendant l'arrÃªt n'ont pas Ã©tÃ© conservÃ©s par le broker",
         "mttd_s": 3.276900053024292,
         "mttr_s": 23.276900053024292,
         "duration_s": 20.0,

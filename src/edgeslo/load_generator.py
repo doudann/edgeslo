@@ -125,7 +125,7 @@ def main() -> None:
     rows = sorted((r for c in conns for r in c.sent), key=lambda r: r[3])
     import os
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
-    with open(args.out, "w", newline="") as f:
+    with open(args.out, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["event_id", "sensor_id", "seq", "t_gen"])
         w.writerows(rows)

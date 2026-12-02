@@ -142,7 +142,7 @@ def make_stack_factory(a):
                    f"--clients {cfg['clients']} --rate {cfg['rate']} --duration {cfg['duration']}")
             proc = subprocess.Popen(["ssh", "-o", "StrictHostKeyChecking=no", "-i", a.key,
                                      f"{a.user}@{a.edge}", cmd],
-                                    stdout=open(self.run_dir / "logs" / "load.log", "w"),
+                                    stdout=open(self.run_dir / "logs" / "load.log", "w", encoding="utf-8"),
                                     stderr=subprocess.STDOUT)
             return RemoteLoad(proc, self, sent_csv)
 

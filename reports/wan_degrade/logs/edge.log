@@ -1,4 +1,4 @@
-2026-12-02 12:24:15,489 [edge] INFO passerelle edge-01 : MQTT 127.0.0.1:1883 -> http://127.0.0.1:8080 (file C:\Users\DELL\Documents\EdgeSLO\edgeslo\reports\wan_degrade\data\edge, capacitÈ 200000)
-2026-12-02 12:24:15,511 [edge] INFO connectÈ au broker MQTT (Success)
-2026-12-02 12:24:20,152 [edge] INFO Cloud joignable ‡ nouveau, reprise de l'envoi
-2026-12-02 12:26:02,077 [edge] WARNING dÈconnectÈ du broker MQTT (Unspecified error)
+2026-12-02 12:24:15,489 [edge] INFO passerelle edge-01 : MQTT 127.0.0.1:1883 -> http://127.0.0.1:8080 (file C:\Users\DELL\Documents\EdgeSLO\edgeslo\reports\wan_degrade\data\edge, capacit√© 200000)
+2026-12-02 12:24:15,511 [edge] INFO connect√© au broker MQTT (Success)
+2026-12-02 12:24:20,152 [edge] INFO Cloud joignable √† nouveau, reprise de l'envoi
+2026-12-02 12:26:02,077 [edge] WARNING d√©connect√© du broker MQTT (Unspecified error)
