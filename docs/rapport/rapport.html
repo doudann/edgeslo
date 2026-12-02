@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>EdgeSLO — Rapport technique</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  :root { --ink:#1b1f24; --muted:#5b6470; --accent:#0b3b5e; --line:#d5dbe2; --soft:#eef3f8; --ok:#1d7a3a; --ko:#b3261e; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Segoe UI", "DejaVu Sans", Arial, sans-serif; color: var(--ink); font-size: 10.2pt; line-height: 1.45; margin: 0; background: #fff; }
+  h1 { font-size: 21pt; color: var(--accent); margin: 0 0 4px; line-height: 1.15; }
+  .meta { color: var(--muted); border-top: 3px solid var(--accent); padding-top: 6px; margin-bottom: 10px; font-size: 9.5pt; }
+  h2 { font-size: 13.5pt; color: var(--accent); border-bottom: 1px solid var(--line); padding-bottom: 2px; margin: 16px 0 6px; break-after: avoid; }
+  h3 { font-size: 11pt; margin: 10px 0 4px; break-after: avoid; }
+  p { margin: 4px 0 6px; text-align: justify; }
+  .slo { background: var(--soft); border-left: 4px solid var(--accent); padding: 6px 10px; margin: 6px 0; font-style: italic; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0 8px; font-size: 8.6pt; break-inside: auto; }
+  th { background: var(--accent); color: #fff; text-align: left; padding: 4px 5px; font-weight: 600; }
+  td { border-bottom: 1px solid var(--line); padding: 3px 5px; vertical-align: top; }
+  tr { break-inside: avoid; }
+  tr:nth-child(even) td { background: #f7f9fb; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  .ok { color: var(--ok); font-weight: 600; } .ko { color: var(--ko); font-weight: 600; }
+  code { font-family: Consolas, "DejaVu Sans Mono", monospace; font-size: 8.8pt; background: #f1f3f5; padding: 0 3px; border-radius: 2px; }
+  figure { margin: 8px 0 10px; text-align: center; break-inside: avoid; }
+  figure img { max-width: 100%; }
+  figcaption { font-size: 8.6pt; color: var(--muted); margin-top: 3px; }
+  ul, ol { margin: 4px 0 6px; padding-left: 20px; } li { margin: 2px 0; }
+  .formula { text-align: center; font-family: Cambria, "Times New Roman", serif; font-size: 11.5pt; margin: 6px 0; }
+  .kpis { display: flex; gap: 8px; margin: 8px 0; }
+  .kpi { flex: 1; border: 1px solid var(--line); border-radius: 4px; padding: 5px 8px; }
+  .kpi b { display: block; font-size: 14pt; color: var(--accent); }
+  .kpi span { font-size: 8.4pt; color: var(--muted); }
+  .note { font-size: 8.8pt; color: var(--muted); }
+  .pb { break-before: page; }
+</style>
+</head>
+<body>
+
+<h1>EdgeSLO — Rapport technique et d’exécution</h1>
+<div class="meta">Projet Cloud (Pr Djob Mvondo) · Projet 3 : EdgeSLO — SLA outillée de bout en bout<br>
+Doudann Maguy Elsa · ENSPY · 2 décembre 2026 · Dépôt : <code>github.com/doudann/edgeslo</code></div>
+
+<h2>1. Résumé</h2>
+<p>Nous avons choisi <b>EdgeSLO</b> : un système Edge–Cloud complet, instrumenté de bout en bout, et un outil qui vérifie un SLO, attribue chaque violation au segment responsable et génère un rapport reproductible.</p>
+<div class="slo">SLO vérifié : sous 100 clients et un WAN à 5 Mbit/s, 99 % des événements apparaissent dans le dashboard en moins de 2 s, avec moins de 0,1 % de pertes.</div>
+<p>Huit scénarios ont été exécutés (9 000 événements chacun). En régime nominal, le p99 est de <b>341 ms</b> : le SLO est respecté avec une marge d’environ 6 fois. Un WAN dégradé (+100 ms, 1 % de pertes) est absorbé sans violation. Pour les cinq pannes franches, l’outil détecte la violation en <b>3 s environ</b> et désigne à chaque fois le bon composant (WAN, Cloud, broker MQTT ou passerelle Edge). Les coupures WAN et Cloud de 30 s se terminent <b>sans aucune perte</b> grâce à la file persistante de l’Edge.</p>
+<div class="kpis">
+  <div class="kpi"><b>5 / 5</b><span>pannes attribuées au bon composant</span></div>
+  <div class="kpi"><b>0 perte</b><span>coupure WAN et panne Cloud de 30 s</span></div>
+  <div class="kpi"><b>−67 %</b><span>d’octets WAN grâce à la compression des lots</span></div>
+  <div class="kpi"><b>5,3 J</b><span>estimés pour 1000 événements livrés</span></div>
+</div>
+
+<h2>2. Architecture</h2>
+<p>Chaîne : capteurs simulés → broker MQTT (Edge) → passerelle Edge → lien WAN → API Cloud → dashboard web public. Prometheus et Grafana supervisent l’ensemble.</p>
+<table>
+<tr><th style="width:21%">Composant</th><th style="width:12%">Emplacement</th><th>Rôle</th></tr>
+<tr><td>Générateur de charge</td><td>Edge</td><td>100 capteurs, 1 événement/s chacun, MQTT QoS 1 ; journal des envois (vérité terrain)</td></tr>
+<tr><td>Broker MQTT</td><td>Edge</td><td>mosquitto avec persistance (Docker / VM) ; amqtt pour l’exécution locale</td></tr>
+<tr><td>Passerelle Edge</td><td>Edge</td><td>validation, anonymisation GPS (~1 km), décision locale d’alerte, file SQLite persistante et bornée, déduplication, envoi par <b>lots compressés (gzip) et signés</b>, reprise exponentielle</td></tr>
+<tr><td>Émulateur WAN</td><td>Edge</td><td>délai, pertes (retransmissions TCP modélisées), débit 5 Mbit/s, coupure ; pilotable par API ; compte les octets</td></tr>
+<tr><td>API Cloud</td><td>AWS EC2</td><td>vérification HMAC, décompression bornée, déduplication, stockage, dashboard, export</td></tr>
+<tr><td>Prometheus / Grafana</td><td>AWS EC2</td><td>métriques, alertes SLO en temps réel, tableau de bord (latence, segments, file, erreurs, octets WAN, puissance et énergie estimées)</td></tr>
+<tr><td><code>slo_check</code></td><td>partout</td><td>verdict, attribution, MTTD/MTTR, impact, correction proposée, énergie et efficacité réseau</td></tr>
+</table>
+<p><b>Décomposition mesurée</b> pour chaque événement :</p>
+<div class="formula">T<sub>total</sub> = T<sub>capteur</sub> + T<sub>réseau local</sub> + T<sub>edge</sub> + T<sub>WAN</sub> + T<sub>cloud</sub></div>
+<p>Chaque composant ajoute son horodatage (<code>t_gen</code>, <code>t_pub</code>, <code>t_edge_rx</code>, <code>t_edge_tx</code>, <code>t_cloud_rx</code>, <code>t_stored</code>). Le temps passé en file pendant une panne en aval (<code>t_blocked</code>) est retiré du segment Edge et attribué à la cause mesurée par la passerelle : un timeout réseau désigne le WAN, un refus ou une erreur HTTP 5xx désigne le Cloud. L’arrêt de la passerelle elle-même (<code>t_edge_down</code>) est mesuré grâce à un battement de cœur persistant.</p>
+<p><b>Méthode d’attribution.</b> Les événements sont regroupés en fenêtres de 5 s. Une fenêtre viole le SLO si moins de 99 % de ses événements sont visibles en moins de 2 s, ou si ses pertes dépassent 0,1 %. Les fenêtres en violation consécutives forment un incident. Le composant responsable est le segment dont la latence moyenne augmente le plus par rapport au régime nominal ; si les pertes dominent, la passerelle Edge est désignée quand elles viennent de l’éviction de sa file ou de son arrêt. MTTD et MTTR sont mesurés depuis le début de la perturbation, à l’instant où une fenêtre devient jugeable (fin de fenêtre + 2 s).</p>
+
+<h2>3. Dépôt Git</h2>
+<table>
+<tr><th style="width:26%">Élément exigé</th><th>Où dans le dépôt</th></tr>
+<tr><td>Code source et historique</td><td><code>src/edgeslo/</code> (générateur, passerelle, émulateur WAN, API Cloud + dashboard, outil SLO) ; historique de commits détaillé</td></tr>
+<tr><td>README de redéploiement</td><td><code>README.md</code> : local, Docker (Linux et Docker Desktop), machines vierges (Terraform + Ansible), démo sur IP fournies</td></tr>
+<tr><td>Infrastructure as Code</td><td><code>deploy/terraform</code> (VM AWS, pare-feu, inventaire généré), <code>deploy/ansible</code> (Docker, chrony, image construite ou image signée vérifiée, secrets, services), <code>deploy/docker</code></td></tr>
+<tr><td>Scripts de charge et de panne</td><td><code>src/edgeslo/load_generator.py</code>, <code>faults/*.sh</code> (tc netem, WAN, Cloud, broker, Edge, stockage), <code>experiments/run_local.py</code>, <code>run_remote.py</code>, <code>summarize.py</code></td></tr>
+<tr><td>Observabilité</td><td><code>monitoring/</code> : Prometheus, règles d’alerte SLO, dashboard Grafana provisionné (12 panneaux)</td></tr>
+<tr><td>Tests et CI</td><td><code>tests/</code> : 16 tests (signature, anti-rejeu, anonymisation, déduplication, éviction, persistance, attribution, lots mal formés, gzip et bombe de décompression, CPU après redémarrage, énergie et réseau). GitHub Actions : tests, scénario de bout en bout, SBOM, scan, signature de l’image, validation Terraform</td></tr>
+<tr><td>Données brutes</td><td><code>reports/&lt;scénario&gt;/</code> : <code>events_joined.csv</code>, <code>windows.csv</code>, <code>data/*.csv</code> (envois, export Cloud, pannes, ressources, compteurs réseau), journaux</td></tr>
+</table>
+
+<h2>4. Protocole expérimental</h2>
+<ol>
+<li>Charge : 100 capteurs × 1 événement/s pendant 90 s, soit 9 000 événements par scénario.</li>
+<li>WAN limité à 5 Mbit/s pendant tout le test.</li>
+<li>Perturbation injectée à t = 30 s (t = 25 s pour le quota de stockage), pendant 10 à 30 s, puis retirée automatiquement.</li>
+<li>En fin de charge, attente que la file Edge soit vide (90 s au maximum), puis export des données du Cloud.</li>
+<li>Un événement est perdu s’il figure dans le journal des envois mais pas dans l’export Cloud.</li>
+<li>CPU et mémoire de chaque composant (processus et ses fils) échantillonnés chaque seconde ; compteurs d’octets de la passerelle et de l’émulateur WAN relevés chaque seconde.</li>
+<li>Percentiles globaux accompagnés d’un intervalle de confiance à 95 % (bootstrap, 400 tirages), détaillés dans chaque rapport généré.</li>
+</ol>
+<p><b>Environnement de mesure :</b> un PC portable Windows 10 (Intel Core i5-4310M, 2 cœurs / 4 threads, 16 Go), Python 3.13, tous les composants en processus séparés sur la même machine. La chaîne Docker complète a aussi été exécutée sur ce poste (Docker Desktop) : 6 000 événements reçus sur 6 000, et une coupure du Cloud de 18 s sans perte.</p>
+
+<h2>5. Résultats</h2>
+<table>
+<tr><th>Scénario</th><th>Perturbation</th><th>Verdict</th><th class="num">&lt; 2 s</th><th class="num">Pertes</th><th class="num">p50</th><th class="num">p95</th><th class="num">p99</th><th>Responsable attribué</th><th class="num">MTTD</th><th class="num">MTTR</th></tr>
+<tr><td>nominal</td><td>aucune</td><td class="ok">respecté</td><td class="num">100 %</td><td class="num">0 %</td><td class="num">62 ms</td><td class="num">135 ms</td><td class="num">341 ms</td><td>–</td><td class="num">–</td><td class="num">–</td></tr>
+<tr><td>nominal_sans_<br>compression</td><td>aucune, lots non compressés</td><td class="ok">respecté</td><td class="num">100 %</td><td class="num">0 %</td><td class="num">64 ms</td><td class="num">138 ms</td><td class="num">263 ms</td><td>–</td><td class="num">–</td><td class="num">–</td></tr>
+<tr><td>wan_degrade</td><td>WAN +100 ms, 1 % pertes, 30 s</td><td class="ok">respecté</td><td class="num">100 %</td><td class="num">0 %</td><td class="num">81 ms</td><td class="num">302 ms</td><td class="num">461 ms</td><td>–</td><td class="num">–</td><td class="num">–</td></tr>
+<tr><td>wan_cut</td><td>coupure WAN 30 s</td><td class="ko">violé</td><td class="num">59,2 %</td><td class="num">0 %</td><td class="num">94 ms</td><td class="num">29,9 s</td><td class="num">32,8 s</td><td>WAN</td><td class="num">3,2 s</td><td class="num">48,2 s</td></tr>
+<tr><td>cloud_down</td><td>Cloud arrêté 30 s</td><td class="ko">violé</td><td class="num">57,1 %</td><td class="num">0 %</td><td class="num">115 ms</td><td class="num">31,8 s</td><td class="num">35,0 s</td><td>Cloud</td><td class="num">3,1 s</td><td class="num">48,1 s</td></tr>
+<tr><td>broker_down</td><td>broker MQTT arrêté 15 s</td><td class="ko">violé</td><td class="num">78,6 %</td><td class="num">0,66 %</td><td class="num">72 ms</td><td class="num">14,4 s</td><td class="num">17,5 s</td><td>Réseau local / broker</td><td class="num">3,1 s</td><td class="num">28,1 s</td></tr>
+<tr><td>edge_storage_full</td><td>file limitée à 1000 + coupure WAN 30 s</td><td class="ko">violé</td><td class="num">64,3 %</td><td class="num">26,0 %</td><td class="num">73 ms</td><td class="num">6,9 s</td><td class="num">12,2 s</td><td>Passerelle Edge (stockage saturé)</td><td class="num">3,0 s</td><td class="num">43,0 s</td></tr>
+<tr><td>edge_restart</td><td>passerelle tuée 10 s</td><td class="ko">violé</td><td class="num">85,6 %</td><td class="num">14,3 %</td><td class="num">62 ms</td><td class="num">115 ms</td><td class="num">181 ms</td><td>Passerelle Edge (arrêt)</td><td class="num">3,3 s</td><td class="num">23,3 s</td></tr>
+</table>
+<p><b>Régime nominal, décomposition par segment (p99) :</b> capteur 3 ms, réseau local et broker 220 ms, passerelle Edge 124 ms, WAN 52 ms, Cloud 4 ms. La passerelle (48 % du temps moyen) et le WAN (37 %) dominent. L’intervalle de confiance à 95 % du p99 est [317 ms ; 373 ms] : la marge par rapport au seuil de 2 s est d’environ 6 fois.</p>
+<p><b>Ressources (régime nominal) :</b> passerelle Edge 15 % de CPU en moyenne et 50 Mo de mémoire ; API Cloud 6 % et 67 Mo ; broker 16 % et 50 Mo ; émulateur WAN 40 % et 53 Mo (outil de test, exclu du bilan énergétique).</p>
+
+<figure><img src="../../reports/wan_cut/latence_timeline.png" style="width:84%">
+<figcaption>Figure 1. Coupure WAN de 30 s : latence de chaque événement (échelle log), p99 par fenêtre et seuil de 2 s. En orange la perturbation, en rouge la violation. Les événements attendent dans la file Edge, puis la file se vide au retour du lien, sans perte.</figcaption></figure>
+<figure><img src="../../reports/cloud_down/segments.png" style="width:84%">
+<figcaption>Figure 2. Panne Cloud de 30 s : décomposition de la latence moyenne par segment et par fenêtre de 5 s. Le temps bloqué est attribué au segment Cloud, et non à la passerelle Edge.</figcaption></figure>
+
+<h2>6. Énergie et efficacité réseau</h2>
+<p><b>Efficacité réseau.</b> La passerelle regroupe les événements en lots (jusqu’à 100) et les compresse en gzip avant le WAN ; la signature HMAC couvre les octets réellement transmis. Les compteurs Prometheus de la passerelle, du Cloud et de l’émulateur WAN donnent les octets avant et après compression. La référence naïve est un envoi HTTP par événement sans compression (300 octets d’en-têtes par requête, même modèle que l’émulateur).</p>
+<p><b>Énergie.</b> Faute de wattmètre et d’Intel RAPL (indisponible sous Windows), l’énergie est <b>estimée</b> : CPU-s consommées par chaque composant × puissance dynamique par cœur actif. Hypothèses : 0,9 W par cœur pour l’Edge (Raspberry Pi 4 : environ 2,7 W au repos et 6,4 W sur 4 cœurs chargés) et 2,76 W par vCPU pour le Cloud (Cloud Carbon Footprint, moyenne AWS). Sous Linux avec RAPL lisible, l’orchestrateur ajoute automatiquement une mesure réelle du package CPU.</p>
+<table>
+<tr><th>Scénario</th><th class="num">Edge J/1000</th><th class="num">Cloud J/1000</th><th class="num">Total J/1000</th><th class="num">Octets WAN / évén.</th><th class="num">Compression</th><th class="num">Volume WAN évité</th></tr>
+<tr><td>nominal</td><td class="num">3,31</td><td class="num">1,96</td><td class="num">5,27</td><td class="num">134 o</td><td class="num">× 4,2</td><td class="num">79,3 %</td></tr>
+<tr><td>nominal_sans_compression</td><td class="num">3,04</td><td class="num">1,69</td><td class="num">4,74</td><td class="num">400 o</td><td class="num">× 1,0</td><td class="num">38,3 %</td></tr>
+<tr><td>wan_degrade</td><td class="num">3,68</td><td class="num">1,59</td><td class="num">5,27</td><td class="num">115 o</td><td class="num">× 4,6</td><td class="num">82,2 %</td></tr>
+<tr><td>wan_cut</td><td class="num">3,00</td><td class="num">1,49</td><td class="num">4,49</td><td class="num">111 o</td><td class="num">× 4,8</td><td class="num">83,7 %</td></tr>
+<tr><td>cloud_down</td><td class="num">3,63</td><td class="num">2,20</td><td class="num">5,84</td><td class="num">107 o</td><td class="num">× 5,0</td><td class="num">84,5 %</td></tr>
+<tr><td>broker_down</td><td class="num">3,89</td><td class="num">1,78</td><td class="num">5,68</td><td class="num">118 o</td><td class="num">× 4,5</td><td class="num">81,8 %</td></tr>
+<tr><td>edge_storage_full</td><td class="num">5,43</td><td class="num">1,63</td><td class="num">7,06</td><td class="num">127 o</td><td class="num">× 4,5</td><td class="num">81,6 %</td></tr>
+<tr><td>edge_restart</td><td class="num">3,34</td><td class="num">2,01</td><td class="num">5,35</td><td class="num">134 o</td><td class="num">× 4,1</td><td class="num">79,0 %</td></tr>
+</table>
+<figure><img src="compression.png" style="width:88%">
+<figcaption>Figure 3. Effet de la compression en régime nominal. À gauche : octets WAN montants par événement. À droite : énergie CPU estimée par nœud pour 1000 événements livrés.</figcaption></figure>
+<p><b>Lecture.</b> Le regroupement en lots évite déjà 38 % du volume WAN ; la compression porte le gain à <b>79 %</b> (134 o par événement au lieu de 400 o, soit −67 %). En contrepartie, l’énergie CPU estimée augmente de <b>11 %</b> (4,74 → 5,27 J pour 1000 événements), surtout sur l’Edge. Le p99 reste très loin du seuil dans les deux cas (263 ms et 341 ms). Le compromis est favorable dès que le WAN est lent, facturé au volume ou coûteux en énergie (radio cellulaire, satellite). Pendant les pannes, les lots sont plus gros (file qui se vide), donc mieux compressés (jusqu’à × 5). L’éviction de la file (<code>edge_storage_full</code>) est le scénario le plus coûteux : 7,1 J pour 1000 événements livrés, car l’Edge travaille pour des événements finalement jetés.</p>
+
+<h2>7. Analyse des pannes</h2>
+<ul>
+<li><b>Coupure WAN et panne Cloud (30 s).</b> La passerelle bascule en mode déconnecté : les événements s’accumulent dans la file SQLite (environ 3 000), puis la file se vide au retour du lien. Aucune perte. L’outil distingue les deux cas grâce à la cause mesurée par la passerelle (timeout ou refus). Le MTTR de 48 s correspond aux 30 s de panne, plus le vidage de la file, plus la granularité de jugement (fenêtre de 5 s + seuil de 2 s).</li>
+<li><b>WAN dégradé.</b> 100 ms de délai et 1 % de pertes portent le p99 à 461 ms : la marge reste large et le SLO n’est pas violé.</li>
+<li><b>Broker MQTT arrêté (15 s).</b> Les capteurs gardent leurs messages QoS 1 et les renvoient à la reconnexion, avec jusqu’à 19 s de retard. 59 événements (0,66 %) sont perdus : le broker de test (amqtt), tué brutalement, perd les messages en vol. L’outil désigne bien le segment réseau local / broker.</li>
+<li><b>Stockage Edge saturé.</b> Avec une file limitée à 1000 événements pendant une coupure de 30 s, 2 339 événements ordinaires sont évincés (26 % de pertes). La politique d’éviction écarte d’abord les événements non prioritaires et conserve les alertes. L’outil attribue correctement la perte au stockage de l’Edge.</li>
+<li><b>Redémarrage de la passerelle (10 s).</b> La file persistante survit au redémarrage, mais le broker de l’exécution locale ne conserve pas les messages destinés à un client hors ligne : 1 289 événements sont perdus. C’est une vraie faiblesse détectée par l’outil. Correction : broker à sessions persistantes (mosquitto avec <code>persistence true</code>, déjà configuré pour Docker et les VM) et redémarrage automatique de la passerelle.</li>
+</ul>
+
+<h2>8. Sécurité et modèle de menace</h2>
+<table>
+<tr><th style="width:24%">Menace</th><th>Mesure en place</th><th style="width:28%">Risque résiduel</th></tr>
+<tr><td>Usurpation d’un nœud Edge</td><td>HMAC-SHA256 par nœud, secret hors image</td><td>vol du secret sur l’Edge physique, rotation manuelle</td></tr>
+<tr><td>Rejeu de lots</td><td>horodatage signé ± 5 min et déduplication</td><td>sans effet (ingestion idempotente)</td></tr>
+<tr><td>Lecture du trafic WAN</td><td>corps signé, GPS anonymisé sur l’Edge</td><td>pas de TLS sur le prototype : ajouter un reverse-proxy TLS</td></tr>
+<tr><td>Bombe de décompression</td><td>lot compressé ≤ 2 Mo, décompressé ≤ 16 Mo ; gzip invalide ou tronqué refusé (400 / 413)</td><td>–</td></tr>
+<tr><td>Capteur MQTT malveillant</td><td>réseau local isolé ; message mal formé ignoré sans arrêter la passerelle</td><td>broker anonyme : ajouter ACL et mot de passe</td></tr>
+<tr><td>Élévation de privilèges</td><td>conteneurs non root, lecture seule, <code>cap_drop ALL</code>, <code>no-new-privileges</code></td><td>–</td></tr>
+<tr><td>Accès administrateur</td><td>pare-feu limité à l’IP admin, jeton admin, secrets dans Ansible Vault (<code>.env</code> en 0600)</td><td>jeton admin unique</td></tr>
+<tr><td>Chaîne d’approvisionnement</td><td>image multi-architecture construite en CI ; SBOM Syft (SPDX) ; scan Grype (échec si faille critique corrigeable) ; <b>signature cosign sans clé</b> (identité OIDC du workflow) et attestation du SBOM ; en mode <code>registry</code>, Ansible vérifie la signature avant de lancer l’image</td><td>image de base non épinglée par condensat ; le mode <code>build</code> (par défaut) construit sur le nœud sans signature</td></tr>
+</table>
+
+<h2>9. Limites et risques résiduels</h2>
+<ul>
+<li>Les mesures viennent d’une <b>exécution locale</b> : Edge et Cloud partagent le même CPU d’un portable à 2 cœurs, ce qui explique des latences plus élevées que sur des machines séparées. La chaîne Docker a tourné sur ce poste. Le déploiement sur de vraies VM (Terraform + Ansible) n’a pas encore été exécuté : playbook vérifié par <code>ansible-playbook --syntax-check</code>, Terraform validé en CI. À tester avant la démo.</li>
+<li>Une seule exécution par scénario : les écarts de quelques % (énergie) ou de quelques dizaines de ms (p99) sont dans le bruit de mesure. Les IC95 des percentiles portent sur les événements d’une exécution, pas sur la variabilité entre exécutions.</li>
+<li><b>Énergie estimée et non mesurée</b> : le modèle ignore la consommation au repos, la mémoire, le disque et le réseau physique, et dépend des hypothèses de puissance par cœur.</li>
+<li>Le WAN est émulé au niveau applicatif ; <code>faults/netem.sh</code> utilise le vrai <code>tc netem</code> sur les machines de démo.</li>
+<li>Sur plusieurs machines, T<sub>WAN</sub> dépend de la synchronisation des horloges (chrony, installé par Ansible) ; l’orchestrateur distant mesure et corrige l’écart d’horloge avec l’Edge.</li>
+<li>Le moment de détection dépend de la taille de fenêtre (5 s) : MTTD et MTTR sont précis à environ 5 s près.</li>
+<li>Les pertes de <code>broker_down</code> et <code>edge_restart</code> viennent du broker de test local ; la correction par mosquitto persistant reste à confirmer sur les VM.</li>
+</ul>
+
+<h2>10. Démo live</h2>
+<ol>
+<li>Mettre les IP fournies dans <code>deploy/ansible/inventory.ini</code>, puis lancer <code>make deploy</code> (déploiement complet depuis des machines vierges ; chronométré lors de la répétition).</li>
+<li>Montrer le régime nominal : dashboard public (port 8000) et Grafana (port 3000), y compris les panneaux octets WAN et énergie.</li>
+<li>Provoquer une panne : <code>faults/cloud_down.sh 30</code> ou <code>faults/wan.sh cut</code>.</li>
+<li>Observer la violation : badge rouge, alertes Prometheus, file Edge qui grossit.</li>
+<li>Montrer la récupération : file vidée, aucune perte.</li>
+<li>Ouvrir le rapport généré par <code>run_remote.py</code> : composant responsable, MTTD, MTTR, impact, correction proposée, énergie et octets WAN.</li>
+</ol>
+
+</body>
+</html>
